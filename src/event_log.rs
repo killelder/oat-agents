@@ -272,4 +272,160 @@ mod tests {
         assert_eq!(millis % 1000, 500);
         assert!(epoch_millis("not a timestamp").is_none());
     }
+
+    // --- TUI & Event Logging test additions (Group 43) -------------------------------------
+    // Expected values come from chrono's RFC 3339 parser and from the proleptic Gregorian
+    // calendar, never from this module's own output.
+
+    /// Boundary value analysis on the calendar: the epoch, the day before it, leap days in a
+    /// 4-, 100- and 400-year year, the last day of a year, and a far-future date.
+    #[test]
+    fn civil_dates_and_day_numbers_agree_with_chrono_at_every_calendar_edge() {
+        let dates = [
+            (1970, 1, 1),
+            (1969, 12, 31),
+            (1600, 2, 29),
+            (1900, 2, 28),
+            (1900, 3, 1),
+            (2000, 2, 29),
+            (2024, 2, 29),
+            (2026, 12, 31),
+            (9999, 12, 31),
+        ];
+        for (year, month, day) in dates {
+            let expected = chrono::NaiveDate::from_ymd_opt(year as i32, month, day)
+                .unwrap()
+                .signed_duration_since(chrono::NaiveDate::from_ymd_opt(1970, 1, 1).unwrap())
+                .num_days();
+            assert_eq!(days_from_civil(year, month, day), expected, "{year}-{month}-{day}");
+            assert_eq!(civil_from_days(expected), (year, month, day), "day {expected}");
+        }
+    }
+
+    #[test]
+    fn civil_from_days_inverts_days_from_civil_over_four_centuries() {
+        // One full 400-year Gregorian cycle either side of the epoch.
+        for days in (-146_097..=146_097).step_by(17) {
+            let (year, month, day) = civil_from_days(days);
+            assert_eq!(days_from_civil(year, month, day), days);
+        }
+    }
+
+    /// `now_iso`'s format: RFC 3339, UTC, nine fractional digits, so lexical order is time
+    /// order (the TUI takes a Run's last event as the lexical maximum of its timestamps).
+    #[test]
+    fn log_timestamps_are_rfc3339_utc_with_nine_fraction_digits() {
+        let cases = [
+            (0, 0, "1970-01-01T00:00:00.000000000Z"),
+            (86_399, 999_999_999, "1970-01-01T23:59:59.999999999Z"),
+            (86_400, 0, "1970-01-02T00:00:00.000000000Z"),
+            (951_782_400, 1, "2000-02-29T00:00:00.000000001Z"),
+        ];
+        for (secs, nanos, expected) in cases {
+            let text = humantime_epoch(secs, nanos);
+            assert_eq!(text, expected);
+            let parsed = chrono::DateTime::parse_from_rfc3339(&text).unwrap();
+            assert_eq!(parsed.timestamp(), secs as i64);
+            assert_eq!(parsed.timestamp_subsec_nanos(), nanos);
+        }
+        let now = now_iso();
+        assert_eq!(now.len(), "1970-01-01T00:00:00.000000000Z".len());
+        assert!(chrono::DateTime::parse_from_rfc3339(&now).is_ok());
+    }
+
+    #[test]
+    fn a_later_instant_never_sorts_before_an_earlier_one() {
+        let mut previous = humantime_epoch(1_700_000_000, 999_999_999);
+        for (secs, nanos) in [(1_700_000_001, 0), (1_700_000_001, 1), (1_800_000_000, 0)] {
+            let next = humantime_epoch(secs, nanos);
+            assert!(next > previous, "{next} should sort after {previous}");
+            previous = next;
+        }
+    }
+
+    /// Equivalence classes of the fractional part: none, shorter than milliseconds, exactly
+    /// milliseconds, and longer (truncated, not rounded).
+    #[test]
+    fn epoch_millis_agrees_with_chrono_for_every_fraction_length() {
+        for text in [
+            "2026-09-22T01:41:00Z",
+            "2026-09-22T01:41:00.5Z",
+            "2026-09-22T01:41:00.12Z",
+            "2026-09-22T01:41:00.123Z",
+            "2026-09-22T01:41:00.123999999Z",
+            "1970-01-01T00:00:00.000Z",
+            "1969-12-31T23:59:59.000Z",
+            "2024-02-29T12:00:00.001Z",
+        ] {
+            let expected = chrono::DateTime::parse_from_rfc3339(text).unwrap().timestamp_millis();
+            assert_eq!(epoch_millis(text), Some(expected), "{text}");
+        }
+    }
+
+    #[test]
+    fn epoch_millis_round_trips_now_iso_to_the_millisecond() {
+        let before = now_ms() as i64;
+        let parsed = epoch_millis(&now_iso()).unwrap();
+        let after = now_ms() as i64;
+        assert!(before <= parsed && parsed <= after, "{before} <= {parsed} <= {after}");
+    }
+
+    /// The invalid classes it is documented to reject: no `Z`, no `T`, missing fields,
+    /// non-numeric fields, and an offset other than UTC.
+    #[test]
+    fn epoch_millis_rejects_what_is_not_a_utc_rfc3339_timestamp() {
+        for text in [
+            "",
+            "Z",
+            "2026-09-22T01:41:00",
+            "2026-09-22 01:41:00Z",
+            "2026-09-22Z",
+            "2026-09T01:41:00Z",
+            "2026-09-22T01:41Z",
+            "2026-xx-22T01:41:00Z",
+            "2026-09-22T01:41:00.abcZ",
+            "2026-09-22T01:41:00+08:00",
+        ] {
+            assert_eq!(epoch_millis(text), None, "{text:?}");
+        }
+    }
+
+    /// `epoch_millis` reads timestamps out of a backend's transcript (`transcript.rs`), input
+    /// this crate does not write. Its contract is `None` for anything that does not parse;
+    /// a non-ASCII fraction instead panics on a byte slice inside a character.
+    #[test]
+    #[ignore = "bug: epoch_millis panics on a non-ASCII fractional second"]
+    fn epoch_millis_returns_none_rather_than_panicking_on_a_non_ascii_fraction() {
+        let outcome = std::panic::catch_unwind(|| epoch_millis("2026-09-22T01:41:00.ééZ"));
+        assert_eq!(outcome.ok(), Some(None));
+    }
+
+    /// Out-of-range fields are not a timestamp either; chrono rejects every one of these.
+    #[test]
+    #[ignore = "bug: epoch_millis accepts out-of-range months, days, hours, minutes and seconds"]
+    fn epoch_millis_rejects_fields_out_of_their_calendar_range() {
+        for text in [
+            "2026-13-01T00:00:00Z",
+            "2026-00-01T00:00:00Z",
+            "2026-02-30T00:00:00Z",
+            "2026-09-22T24:00:00Z",
+            "2026-09-22T-1:00:00Z",
+            "2026-09-22T00:60:00Z",
+            "2026-09-22T00:00:61Z",
+        ] {
+            assert!(chrono::DateTime::parse_from_rfc3339(text).is_err(), "{text}");
+            assert_eq!(epoch_millis(text), None, "{text}");
+        }
+    }
+
+    /// The goal is stored under `goal` since the rename; a Run recorded under both names
+    /// reads the new one.
+    #[test]
+    fn a_runs_goal_prefers_its_new_name_and_ignores_values_that_are_not_text() {
+        use serde_json::json;
+        assert_eq!(run_goal(&json!({"goal": "new", "big_plan": "old"})), Some("new"));
+        assert_eq!(run_goal(&json!({"goal": 7})), None);
+        assert_eq!(run_goal(&json!(null)), None);
+        assert_eq!(run_goal(&json!("Glaze every pot")), None);
+    }
 }

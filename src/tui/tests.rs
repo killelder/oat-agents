@@ -886,3 +886,688 @@ fn the_no_transcript_note_names_the_agents_own_backend() {
         assert!(!no_transcript_note(None, reachable).contains("Claude Code"));
     }
 }
+
+// --- TUI & Event Logging test additions (Group 43) -----------------------------------------
+// UI state of the timeline, how the roster stays in step with the Store and the workflow
+// log, and the status each Dispatch shows. Techniques are named on each test: equivalence
+// partitioning (EP) or boundary value analysis (BVA).
+
+/// A view of no agent with one timeline row per given event, `seq` counting from 0.
+fn timeline_of(events: &[&str]) -> TuiState {
+    let mut state = TuiState::empty("run-timeline".to_string(), None);
+    let rows = events
+        .iter()
+        .enumerate()
+        .map(|(seq, event)| {
+            serde_json::json!({
+                "time": format!("2026-09-26T01:{:02}:{:02}Z", seq / 60, seq % 60),
+                "event": event,
+                "seq": seq,
+            })
+        })
+        .collect();
+    state.refresh_rows(Vec::new(), rows);
+    state
+}
+
+fn notes(count: usize) -> TuiState {
+    timeline_of(&vec![events::NOTE; count])
+}
+
+fn shift(code: KeyCode) -> KeyEvent {
+    KeyEvent::new(code, KeyModifiers::SHIFT)
+}
+
+/// BVA on the number of rows against the default ten-row viewport: none, one, one short,
+/// exactly full, and one over.
+#[test]
+fn the_timeline_position_readout_holds_at_every_size_around_its_viewport() {
+    // (rows, first visible row, last visible row)
+    for (rows, first, last) in [(0, 0, 0), (1, 1, 1), (9, 1, 9), (10, 1, 10), (11, 2, 11)] {
+        let state = notes(rows);
+        assert_eq!(state.viewport_rows(), 10);
+        assert_eq!(state.position(), (first, rows), "{rows} rows");
+        assert_eq!(state.last_row(), last, "{rows} rows");
+        assert_eq!(state.window().len(), rows.min(10), "{rows} rows");
+        assert!(state.following(), "a new view follows the newest entry");
+    }
+}
+
+/// BVA on scrolling: one row up from the tail leaves follow, scrolling past either end
+/// clamps, and reaching the last row again rejoins follow.
+#[test]
+fn scrolling_the_timeline_clamps_at_both_ends_and_rejoins_follow_at_the_tail() {
+    let mut state = notes(25);
+    assert_eq!(state.position(), (16, 25));
+
+    state.scroll_timeline(-1);
+    assert_eq!(state.position(), (15, 25));
+    assert!(!state.following(), "scrolling up leaves follow");
+
+    state.scroll_timeline(-100);
+    assert_eq!(state.position(), (1, 25));
+    assert_eq!(state.last_row(), 10);
+
+    state.scroll_timeline(14);
+    assert_eq!(state.position(), (15, 25));
+    assert!(!state.following(), "one row short of the tail is not the tail");
+
+    state.scroll_timeline(1);
+    assert_eq!(state.position(), (16, 25));
+    assert!(state.following(), "the last row rejoins follow");
+
+    state.scroll_timeline(100);
+    assert_eq!(state.position(), (16, 25));
+    assert!(state.following());
+}
+
+#[test]
+fn a_timeline_that_fits_its_viewport_cannot_leave_follow() {
+    let mut state = notes(10);
+    state.scroll_timeline(-1);
+    assert_eq!(state.position(), (1, 10));
+    assert!(state.following());
+    let mut empty = notes(0);
+    empty.scroll_timeline(-1);
+    empty.scroll_timeline(1);
+    assert_eq!(empty.position(), (0, 0));
+    assert!(empty.window().is_empty());
+}
+
+#[test]
+fn the_keys_and_the_wheel_scroll_the_timeline_by_a_row_a_page_or_to_an_end() {
+    let control = RecordingControl::default();
+    let mut state = notes(40);
+    assert_eq!(state.tab(), Tab::Timeline);
+    assert_eq!(state.position(), (31, 40));
+
+    state.on_key_with(shift(KeyCode::Up), &control);
+    assert_eq!(state.position(), (30, 40), "shift+↑ is one row");
+    state.on_key_with(key(KeyCode::PageUp), &control);
+    assert_eq!(state.position(), (20, 40), "page up is one viewport");
+    state.on_scroll(true, &control);
+    assert_eq!(state.position(), (17, 40), "the wheel is three rows");
+    state.on_key_with(key(KeyCode::Char('g')), &control);
+    assert_eq!(state.position(), (1, 40));
+    assert!(!state.following());
+    state.on_key_with(key(KeyCode::PageUp), &control);
+    assert_eq!(state.position(), (1, 40), "page up at the top stays at the top");
+    state.on_key_with(shift(KeyCode::Down), &control);
+    state.on_scroll(false, &control);
+    assert_eq!(state.position(), (5, 40));
+    state.on_key_with(key(KeyCode::PageDown), &control);
+    assert_eq!(state.position(), (15, 40));
+    state.on_key_with(key(KeyCode::End), &control);
+    assert_eq!(state.position(), (31, 40));
+    assert!(state.following());
+    state.on_key_with(key(KeyCode::Home), &control);
+    assert_eq!(state.position(), (1, 40));
+}
+
+/// Status synchronization: while following, entries that arrive on the next poll come into
+/// view; while reading back, the rows being read stay where they are.
+#[test]
+fn new_entries_scroll_into_view_only_while_the_timeline_follows() {
+    let control = RecordingControl::default();
+    let mut state = notes(25);
+    state.on_key_with(key(KeyCode::Char('g')), &control);
+    state.scroll_timeline(3);
+    assert_eq!(state.position(), (4, 25));
+
+    state.refresh_rows(Vec::new(), notes(30).events);
+    assert_eq!(state.position(), (4, 30), "reading back is not disturbed by a poll");
+
+    state.on_key_with(key(KeyCode::Char('G')), &control);
+    assert_eq!(state.position(), (21, 30));
+    state.refresh_rows(Vec::new(), notes(35).events);
+    assert_eq!(state.position(), (26, 35), "following shows the newest entries");
+    assert_eq!(state.last_row(), 35);
+}
+
+/// A log that shrinks (a Run re-read after its file was replaced) must not leave the view
+/// scrolled past its end.
+#[test]
+fn a_shorter_log_on_the_next_poll_pulls_the_scroll_back_inside_it() {
+    let mut state = notes(40);
+    state.scroll_timeline(-5);
+    assert_eq!(state.position(), (26, 40));
+    state.refresh_rows(Vec::new(), notes(12).events);
+    assert_eq!(state.position(), (3, 12));
+    assert_eq!(state.window().len(), 10);
+}
+
+/// BVA on the viewport: zero is raised to one row, never a view that shows nothing.
+#[test]
+fn a_viewport_of_zero_rows_is_raised_to_one() {
+    let mut state = notes(5);
+    state.set_viewport(0);
+    assert_eq!(state.viewport_rows(), 1);
+    assert_eq!(state.window().len(), 1);
+    assert_eq!(state.position(), (5, 5));
+    state.set_viewport(1);
+    assert_eq!(state.position(), (5, 5));
+    // The viewport is a terminal's height, so a u16 at most.
+    state.set_viewport(u16::MAX as usize);
+    assert_eq!(state.position(), (1, 5));
+    assert_eq!(state.last_row(), 5);
+}
+
+/// Changing the filter to one that matches fewer entries keeps the window inside them.
+#[test]
+fn narrowing_the_filter_keeps_the_scroll_inside_what_is_left() {
+    let control = RecordingControl::default();
+    let mut rows = vec![events::INBOX_MESSAGE; 20];
+    rows.extend([events::AGENT_ENTER; 5]);
+    let mut state = timeline_of(&rows);
+    state.on_key_with(key(KeyCode::Char('g')), &control);
+    state.scroll_timeline(14);
+    assert_eq!(state.position(), (15, 25));
+
+    state.on_key_with(key(KeyCode::Char('e')), &control);
+    assert_eq!(state.filter(), EventFilter::Lifecycle);
+    assert_eq!(state.position(), (1, 5));
+    assert_eq!(state.window().len(), 5);
+
+    state.on_key_with(key(KeyCode::Char('e')), &control);
+    assert_eq!(state.filter(), EventFilter::Decisions);
+    assert_eq!(state.position(), (0, 0), "no decision was recorded");
+    assert!(state.window().is_empty());
+}
+
+/// EP over every event the core writes: which filter shows it.
+#[test]
+fn every_logged_event_falls_in_exactly_the_filters_it_belongs_to() {
+    use crate::event_log::events::*;
+    let lifecycle = [AGENT_ENTER, AGENT_EXIT];
+    let decisions = [DECISION, DELEGATION, REVIEW_RESULT, RETRY, BLOCKER, NOTE, NEEDS_HUMAN, HUMAN_ANSWER];
+    let neither = [
+        RUN_CREATED, INBOX_MESSAGE, INBOX_REPLY, INBOX_ACK, INBOX_TIMEOUT, WORKTREE_REMOVED,
+        RUN_CLOSED, CHECKLIST_UPDATED, ENV_CREATED, ENV_READY, ENV_DESTROYED, ENV_IMAGE_BUILT,
+        ENV_REAPED, EXEC_PROFILE_SELECTED, EXEC_PROFILE_NONE, ENV_SKIPPED, PLUGINS_RESOLVED,
+        DISPATCH_QUEUED, DISPATCH_DEQUEUED, QUEUED_LAUNCH_FAILED, DISPATCH_DROPPED,
+        "an-event-from-a-newer-version",
+    ];
+    for event in lifecycle.iter().chain(&decisions).chain(&neither) {
+        assert!(EventFilter::All.accepts(event), "{event}");
+        assert_eq!(EventFilter::Lifecycle.accepts(event), lifecycle.contains(event), "{event}");
+        assert_eq!(EventFilter::Decisions.accepts(event), decisions.contains(event), "{event}");
+    }
+    // `log record` takes these spellings and stores the canonical names above.
+    assert!(!EventFilter::Decisions.accepts("needs-human"));
+}
+
+#[test]
+fn the_filter_cycle_returns_to_all_after_three_steps_with_its_labels() {
+    let mut filter = EventFilter::All;
+    let mut labels = Vec::new();
+    for _ in 0..3 {
+        labels.push(filter.label());
+        filter = filter.next();
+    }
+    assert_eq!(filter, EventFilter::All);
+    assert_eq!(labels, ["all", "lifecycle", "decisions"]);
+}
+
+/// `f` reads as "follow: on/off" in the key bar. Turning it off while watching the tail
+/// should hold the rows on screen still; today the view jumps to the first entry instead,
+/// because the scroll offset was never set while following.
+#[test]
+#[ignore = "bug: turning follow off with `f` jumps the timeline to its first entry"]
+fn turning_follow_off_holds_the_timeline_where_it_was() {
+    let control = RecordingControl::default();
+    let mut state = notes(25);
+    assert_eq!(state.position(), (16, 25));
+    state.on_key_with(key(KeyCode::Char('f')), &control);
+    assert!(!state.following());
+    assert_eq!(state.position(), (16, 25));
+}
+
+#[test]
+fn turning_follow_back_on_returns_to_the_newest_entries() {
+    let control = RecordingControl::default();
+    let mut state = notes(25);
+    state.on_key_with(key(KeyCode::Char('g')), &control);
+    state.on_key_with(key(KeyCode::Char('f')), &control);
+    assert!(state.following());
+    assert_eq!(state.position(), (16, 25));
+    // `f` only acts on the timeline.
+    let fx = fixture();
+    let mut state = fx.state();
+    select(&mut state, "reviewer");
+    assert_eq!(state.tab(), Tab::Log, "a finished agent opens on its log");
+    state.on_key_with(key(KeyCode::Char('f')), &control);
+    assert!(state.following());
+}
+
+// --- Status synchronization: the roster against the Store and the log ----------------------
+
+fn roles(state: &TuiState) -> Vec<String> {
+    state.agents().iter().filter_map(|agent| agent.role.clone()).collect()
+}
+
+/// The roster keeps the operator's selection across a poll by hash_id, even when the
+/// selected Dispatch finishes and moves among the finished ones.
+#[test]
+fn a_poll_keeps_the_selected_dispatch_selected_after_it_settles_and_moves() {
+    let fx = fixture();
+    let mut state = fx.state();
+    assert_eq!(roles(&state), ["oat-meta", "worker", "reviewer"], "running first, in launch order");
+    select(&mut state, "worker");
+    let hash = state.selected_agent().unwrap().hash_id.clone();
+
+    fx.log
+        .record(&entry(OPEN_RUN, Some("dispatch-1"), Some("worker"), events::AGENT_EXIT,
+            serde_json::json!({"outcome": "failed"})))
+        .unwrap();
+    state.refresh(fx.snapshot(OPEN_RUN));
+
+    let selected = state.selected_agent().unwrap();
+    assert_eq!(selected.hash_id, hash);
+    assert_eq!(selected.state(), "exited");
+    assert_eq!(selected.outcome.as_deref(), Some("failed"));
+    assert_eq!(roles(&state), ["oat-meta", "worker", "reviewer"], "the newest finished reads first");
+}
+
+#[test]
+fn a_poll_that_no_longer_lists_the_selected_dispatch_falls_back_to_every_agent() {
+    let fx = fixture();
+    let mut state = fx.state();
+    select(&mut state, "worker");
+    let snapshot = fx.snapshot(OPEN_RUN);
+    let others: Vec<AgentRow> = snapshot
+        .agents()
+        .into_iter()
+        .filter(|agent| agent.role.as_deref() != Some("worker"))
+        .collect();
+    state.refresh_rows(others, snapshot.events);
+    assert!(state.selected_agent().is_none());
+    assert_eq!(state.tab(), Tab::Timeline);
+}
+
+/// Finished Dispatches read newest first by when they were last seen; running ones keep
+/// launch order above them.
+#[test]
+fn finished_dispatches_sort_newest_first_below_the_running_ones() {
+    let row = |name: &str, entered: &str, exited: Option<&str>| AgentRow {
+        hash_id: name.to_string(),
+        role: Some(name.to_string()),
+        entered: Some(entered.to_string()),
+        exited: exited.map(str::to_string),
+        ..AgentRow::default()
+    };
+    let mut state = TuiState::empty("run".to_string(), None);
+    state.refresh_rows(
+        vec![
+            row("early-done", "2026-09-26T01:00:00Z", Some("2026-09-26T01:05:00Z")),
+            row("running-1", "2026-09-26T01:01:00Z", None),
+            row("late-done", "2026-09-26T01:02:00Z", Some("2026-09-26T01:09:00Z")),
+            row("running-2", "2026-09-26T01:03:00Z", None),
+        ],
+        Vec::new(),
+    );
+    assert_eq!(roles(&state), ["running-1", "running-2", "late-done", "early-done"]);
+}
+
+fn bare_run(closed_at: Option<&str>) -> RunRecord {
+    RunRecord {
+        id: "run-s".to_string(),
+        name: "glaze".to_string(),
+        repo: "/repos/pottery".to_string(),
+        base_branch: "main".to_string(),
+        backend: "claude".to_string(),
+        created_at: "2026-09-26T01:00:00.000000000Z".to_string(),
+        closed_at: closed_at.map(str::to_string),
+        plugins: Vec::new(),
+        meta_worktree: None,
+        meta_dispatch_id: None,
+        goal: None,
+        role_limits: Default::default(),
+        role_settings: Default::default(),
+    }
+}
+
+fn bare_dispatch(settled: Option<crate::store::Settlement>, released_at: Option<&str>) -> DispatchRecord {
+    DispatchRecord {
+        id: "dispatch-1".to_string(),
+        run_id: "run-s".to_string(),
+        role: "worker".to_string(),
+        backend: "claude".to_string(),
+        worktree: String::new(),
+        branch: String::new(),
+        created_at: "2026-09-26T01:01:00.000000000Z".to_string(),
+        env_id: None,
+        image_id: None,
+        env_skipped: None,
+        settled,
+        report: None,
+        released_at: released_at.map(str::to_string),
+        name: None,
+        model: None,
+        effort: None,
+    }
+}
+
+fn exit_row(dispatch: &str, time: &str, outcome: Option<&str>) -> Value {
+    let mut row = serde_json::json!({"event": events::AGENT_EXIT, "dispatch_id": dispatch, "time": time});
+    if let Some(outcome) = outcome {
+        row["outcome"] = Value::String(outcome.to_string());
+    }
+    row
+}
+
+/// EP on where a Dispatch's end comes from: its own exit entry, else its release, else the
+/// Run closing, else it has not ended. Its outcome comes from the exit entry, else from its
+/// settlement, and only once it has ended.
+#[test]
+fn a_dispatchs_end_and_outcome_are_taken_from_the_log_then_the_store_then_the_run() {
+    use crate::store::Settlement::*;
+    let one = |run: &RunRecord, dispatch: &DispatchRecord, events: &[Value]| {
+        let rows = model::agent_rows(run, std::slice::from_ref(dispatch), events);
+        assert_eq!(rows.len(), 1);
+        let row = rows.into_iter().next().unwrap();
+        (row.exited, row.outcome)
+    };
+    let t = |s: &str| Some(s.to_string());
+    let open = bare_run(None);
+    let closed = bare_run(Some("2026-09-26T03:00:00Z"));
+
+    // Nothing has ended it.
+    assert_eq!(one(&open, &bare_dispatch(None, None), &[]), (None, None));
+    // Settled, but neither logged nor released: an outcome only shows once it has ended.
+    assert_eq!(one(&open, &bare_dispatch(Some(Succeeded), None), &[]), (None, None));
+    // Its exit entry wins over the Store, outcome included.
+    assert_eq!(
+        one(&open, &bare_dispatch(Some(Succeeded), Some("2026-09-26T02:30:00Z")),
+            &[exit_row("dispatch-1", "2026-09-26T02:00:00Z", Some("failed"))]),
+        (t("2026-09-26T02:00:00Z"), t("failed"))
+    );
+    // An exit entry without an outcome falls back to the settlement.
+    assert_eq!(
+        one(&open, &bare_dispatch(Some(Failed), None), &[exit_row("dispatch-1", "2026-09-26T02:00:00Z", None)]),
+        (t("2026-09-26T02:00:00Z"), t("failed"))
+    );
+    // Released without an exit entry.
+    assert_eq!(
+        one(&open, &bare_dispatch(Some(Succeeded), Some("2026-09-26T02:30:00Z")), &[]),
+        (t("2026-09-26T02:30:00Z"), t("succeeded"))
+    );
+    // Only the Run closing ended it; it never said how it went.
+    assert_eq!(one(&closed, &bare_dispatch(None, None), &[]), (t("2026-09-26T03:00:00Z"), None));
+    // Another Dispatch's exit is not this one's.
+    assert_eq!(
+        one(&open, &bare_dispatch(None, None), &[exit_row("dispatch-2", "2026-09-26T02:00:00Z", Some("failed"))]),
+        (None, None)
+    );
+}
+
+#[test]
+fn a_dispatch_enters_when_its_log_says_or_else_when_it_was_created() {
+    let run = bare_run(None);
+    let dispatch = bare_dispatch(None, None);
+    let rows = model::agent_rows(&run, std::slice::from_ref(&dispatch), &[]);
+    assert_eq!(rows[0].entered.as_deref(), Some("2026-09-26T01:01:00.000000000Z"));
+    let enter = serde_json::json!({"event": events::AGENT_ENTER, "dispatch_id": "dispatch-1", "time": "2026-09-26T01:01:30Z"});
+    let rows = model::agent_rows(&run, std::slice::from_ref(&dispatch), &[enter]);
+    assert_eq!(rows[0].entered.as_deref(), Some("2026-09-26T01:01:30Z"));
+    assert_eq!(rows[0].terminal_handle, Some(crate::session::tmux::Tmux::session_name(&rows[0].hash_id)));
+}
+
+fn finished(outcome: Option<&str>) -> AgentRow {
+    AgentRow {
+        hash_id: "worker-0000-glaze".to_string(),
+        exited: Some("2026-09-26T02:00:00Z".to_string()),
+        outcome: outcome.map(str::to_string),
+        ..AgentRow::default()
+    }
+}
+
+/// EP on a finished Dispatch's outcome as `dispatch settle` writes it (`succeeded`,
+/// `failed`) and as a Run closing leaves it (none).
+#[test]
+fn a_finished_dispatch_shows_a_cross_only_when_it_failed() {
+    let state = TuiState::empty("run".to_string(), None);
+    let now = Instant::now();
+    assert_eq!(state.status_glyph(&finished(Some("succeeded")), now, 0), ("✓", Color::DarkGray));
+    assert_eq!(state.status_glyph(&finished(Some("failed")), now, 0), ("✗", Color::Red));
+    assert_eq!(state.status_glyph(&finished(Some("error")), now, 0), ("✗", Color::Red));
+    assert_eq!(state.status_glyph(&finished(None), now, 0), ("✓", Color::DarkGray));
+}
+
+/// EP on a running Dispatch's session (never polled, gone, quiet, busy) and BVA on how long
+/// ago its screen last moved against `BUSY_FOR`.
+#[test]
+fn a_running_dispatch_shows_whether_its_session_is_gone_quiet_or_busy() {
+    let mut state = TuiState::empty("run".to_string(), None);
+    let agent = AgentRow { hash_id: "worker-0000-glaze".to_string(), ..AgentRow::default() };
+    let now = Instant::now() + BUSY_FOR * 2;
+    let mut glyph_after = |alive: bool, changed: Option<Duration>| {
+        state.sessions.insert(
+            agent.hash_id.clone(),
+            SessionInfo { alive, last_hash: None, changed_at: changed.map(|ago| now - ago) },
+        );
+        state.status_glyph(&agent, now, 0)
+    };
+    let spinning = (spinner_frame(0), Color::Green);
+    let quiet = ("●", Color::Green);
+
+    assert_eq!(glyph_after(false, Some(Duration::ZERO)), ("⏸", Color::Yellow), "a gone session outranks a moving screen");
+    assert_eq!(glyph_after(true, None), quiet);
+    assert_eq!(glyph_after(true, Some(Duration::ZERO)), spinning);
+    assert_eq!(glyph_after(true, Some(BUSY_FOR - Duration::from_millis(1))), spinning);
+    assert_eq!(glyph_after(true, Some(BUSY_FOR)), quiet);
+    assert_eq!(glyph_after(true, Some(BUSY_FOR + Duration::from_millis(1))), quiet);
+
+    let never_polled = TuiState::empty("run".to_string(), None);
+    assert_eq!(never_polled.status_glyph(&agent, now, 0), quiet);
+}
+
+/// Polling a running Dispatch's session: a screen that moves restarts the busy clock, one
+/// that does not leaves it alone, and a session that disappears shows as gone.
+#[test]
+fn polling_sessions_tracks_a_moving_screen_and_a_session_that_goes_away() {
+    let fx = fixture();
+    let session = fx.session_of("worker");
+    let mut control = RecordingControl::default();
+    control.alive.insert(session.clone());
+    control.screens.insert(session.clone(), "compiling".to_string());
+    let mut state = fx.state();
+    let worker = |state: &TuiState| {
+        state.agents().iter().find(|a| a.role.as_deref() == Some("worker")).unwrap().clone()
+    };
+
+    state.refresh_sessions(&control);
+    let first = state.sessions[&worker(&state).hash_id].changed_at.expect("a first screen counts as a change");
+    let shown = state.status_glyph(&worker(&state), first, 0);
+    assert_eq!(shown, (spinner_frame(0), Color::Green));
+
+    state.refresh_sessions(&control);
+    assert_eq!(state.sessions[&worker(&state).hash_id].changed_at, Some(first), "an unchanged screen");
+
+    control.screens.insert(session.clone(), "compiling\ntesting".to_string());
+    state.refresh_sessions(&control);
+    let second = state.sessions[&worker(&state).hash_id].changed_at.unwrap();
+    assert!(second >= first);
+    assert_ne!(state.sessions[&worker(&state).hash_id].last_hash, None);
+
+    control.alive.remove(&session);
+    state.refresh_sessions(&control);
+    assert_eq!(state.status_glyph(&worker(&state), Instant::now(), 0), ("⏸", Color::Yellow));
+
+    // The meta-agent's session was never alive, and a finished Dispatch is never polled.
+    let meta = state.agents().iter().find(|a| a.is_meta()).unwrap().clone();
+    assert!(!state.sessions[&meta.hash_id].alive);
+    let reviewer = state.agents().iter().find(|a| a.role.as_deref() == Some("reviewer")).unwrap().clone();
+    assert!(!state.sessions.contains_key(&reviewer.hash_id));
+}
+
+/// Only the first `SPINNER_ROWS` running Dispatches have their screens captured each poll;
+/// the rest get the cheaper existence check.
+#[test]
+fn only_the_first_rows_of_a_long_roster_have_their_screens_captured() {
+    let rows: Vec<AgentRow> = (0..SPINNER_ROWS + 2)
+        .map(|n| AgentRow {
+            hash_id: format!("worker-{n:04}-glaze"),
+            terminal_handle: Some(format!("session-{n}")),
+            entered: Some(format!("2026-09-26T01:{n:02}:00Z")),
+            ..AgentRow::default()
+        })
+        .collect();
+    let mut control = RecordingControl::default();
+    for row in &rows {
+        control.alive.insert(row.terminal_handle.clone().unwrap());
+    }
+    let mut state = TuiState::empty("run".to_string(), None);
+    state.refresh_rows(rows.clone(), Vec::new());
+    state.refresh_sessions(&control);
+    let captured = rows
+        .iter()
+        .filter(|row| state.sessions[&row.hash_id].changed_at.is_some())
+        .count();
+    assert_eq!(captured, SPINNER_ROWS);
+    assert!(rows.iter().all(|row| state.sessions[&row.hash_id].alive));
+}
+
+// --- Status synchronization: what the picker reads from the log ---------------------------
+
+fn row(event: &str, extra: Value) -> Value {
+    let mut row = serde_json::json!({"event": event, "time": "2026-09-26T01:00:00Z"});
+    if let (Some(row), Value::Object(extra)) = (row.as_object_mut(), extra) {
+        row.extend(extra);
+    }
+    row
+}
+
+/// EP over the sequences that open and retire a question to a person.
+#[test]
+fn the_open_question_is_the_last_one_asked_and_not_yet_answered_or_closed() {
+    use serde_json::json;
+    let ask = |message: &str| row(events::NEEDS_HUMAN, json!({"message": message}));
+    let answer = row(events::HUMAN_ANSWER, Value::Null);
+    let close = row(events::RUN_CLOSED, Value::Null);
+    let note = row(events::NOTE, json!({"message": "not a question"}));
+
+    assert_eq!(model::open_question(&[]), None);
+    assert_eq!(model::open_question(std::slice::from_ref(&note)), None);
+    assert_eq!(model::open_question(&[ask("which glaze?")]).as_deref(), Some("which glaze?"));
+    assert_eq!(model::open_question(&[ask("which glaze?"), note.clone()]).as_deref(), Some("which glaze?"));
+    assert_eq!(model::open_question(&[ask("which glaze?"), answer.clone()]), None);
+    assert_eq!(model::open_question(&[ask("which glaze?"), close]), None);
+    assert_eq!(
+        model::open_question(&[ask("first"), answer, ask("second")]).as_deref(),
+        Some("second")
+    );
+    assert_eq!(model::open_question(&[ask("first"), ask("second")]).as_deref(), Some("second"));
+    assert_eq!(
+        model::open_question(&[row(events::NEEDS_HUMAN, Value::Null)]).as_deref(),
+        Some("no question recorded")
+    );
+    assert_eq!(model::open_question(&[ask("")]).as_deref(), Some("no question recorded"));
+}
+
+#[test]
+fn where_a_run_executes_is_its_latest_exec_profile_entry() {
+    use serde_json::json;
+    let pod = |profile: Value| row(events::EXEC_PROFILE_SELECTED, json!({"profile": profile}));
+    let host = row(events::EXEC_PROFILE_NONE, Value::Null);
+    assert_eq!(model::run_exec(&[]), "");
+    assert_eq!(model::run_exec(&[row(events::NOTE, Value::Null)]), "");
+    assert_eq!(model::run_exec(&[pod(json!("gb10"))]), "pod:gb10");
+    assert_eq!(model::run_exec(&[pod(json!("gb10")), host.clone()]), "host");
+    assert_eq!(model::run_exec(&[host, pod(json!("gb10"))]), "pod:gb10");
+    // A selection that names no profile says nothing; an earlier one still stands.
+    assert_eq!(model::run_exec(&[pod(json!("gb10")), pod(Value::Null)]), "pod:gb10");
+}
+
+/// BVA at each unit's edge.
+#[test]
+fn spans_switch_units_exactly_at_each_boundary() {
+    for (seconds, expected) in [
+        (-5, "0s"),
+        (0, "0s"),
+        (59, "59s"),
+        (60, "1m00s"),
+        (61, "1m01s"),
+        (3_599, "59m59s"),
+        (3_600, "1h00m"),
+        (86_399, "23h59m"),
+        (86_400, "1d0h"),
+        (90_000, "1d1h"),
+    ] {
+        assert_eq!(model::human_span(seconds), expected, "{seconds}s");
+    }
+}
+
+#[test]
+fn a_dispatchs_running_time_never_goes_negative_and_needs_a_readable_start() {
+    let agent = |entered: Option<&str>, exited: Option<&str>| AgentRow {
+        entered: entered.map(str::to_string),
+        exited: exited.map(str::to_string),
+        ..AgentRow::default()
+    };
+    assert_eq!(agent(Some("2026-09-26T01:00:00Z"), Some("2026-09-26T01:01:30Z")).seconds(), Some(90));
+    assert_eq!(agent(Some("2026-09-26T01:00:00Z"), Some("2026-09-26T00:59:00Z")).seconds(), Some(0));
+    assert_eq!(agent(None, Some("2026-09-26T01:00:00Z")).seconds(), None);
+    assert_eq!(agent(Some("yesterday"), None).seconds(), None);
+    assert_eq!(agent(Some("2026-09-26T01:00:00Z"), Some("later")).seconds(), None);
+    assert!(agent(Some("2026-09-26T01:00:00Z"), None).seconds().unwrap() > 0);
+}
+
+#[test]
+fn a_closed_runs_length_is_first_to_last_entry_and_its_folder_names_it() {
+    let summary = |repo: Option<&str>| model::RunSummary {
+        repo: repo.map(str::to_string),
+        started: "2026-09-26T01:00:00Z".to_string(),
+        last: "2026-09-26T03:30:00Z".to_string(),
+        open: false,
+        ..model::RunSummary::default()
+    };
+    assert_eq!(summary(None).seconds(), Some(9_000));
+    assert_eq!(summary(Some("/repos/pottery")).repo_name(), Some("pottery"));
+    assert_eq!(summary(Some("/repos/pottery/")).repo_name(), Some("pottery"));
+    assert_eq!(summary(Some("pottery")).repo_name(), Some("pottery"));
+    assert_eq!(summary(Some("/")).repo_name(), None);
+    assert_eq!(summary(Some("")).repo_name(), None);
+}
+
+#[test]
+fn the_picker_summary_of_a_run_matches_its_store_and_log() {
+    let fx = fixture();
+    let open = fx.snapshot(OPEN_RUN).summary();
+    assert_eq!(open.goal.as_deref(), Some("Glaze every pot"), "first non-empty line, heading marks dropped");
+    assert_eq!(open.question.as_deref(), Some("which glaze?"));
+    assert_eq!((open.agents, open.active), (3, 2));
+    assert!(open.running());
+    assert_eq!(open.exec, "pod:gb10");
+    assert_eq!(open.repo_name(), Some("pottery"));
+
+    let closed = fx.snapshot(CLOSED_RUN).summary();
+    assert!(!closed.running());
+    assert_eq!(closed.exec, "host");
+    assert_eq!(closed.question, None);
+    assert_eq!(Some(closed.last.clone()), fx.snapshot(CLOSED_RUN).run.closed_at, "a closed Run ends when it closed");
+}
+
+/// EP on what a Dispatch was launched as and where it ran.
+#[test]
+fn a_dispatch_names_its_model_or_backend_and_where_its_commands_ran() {
+    let agent = |backend: Option<&str>, model: Option<&str>, effort: Option<&str>| AgentRow {
+        agent: backend.map(str::to_string),
+        model: model.map(str::to_string),
+        effort: effort.map(str::to_string),
+        ..AgentRow::default()
+    };
+    assert_eq!(agent(Some("codex"), Some("gpt-5.5"), Some("high")).launched_as(), "gpt-5.5 high");
+    assert_eq!(agent(Some("codex"), Some("gpt-5.5"), None).launched_as(), "gpt-5.5");
+    assert_eq!(agent(Some("claude"), None, Some("high")).launched_as(), "claude high");
+    assert_eq!(agent(Some("claude"), None, None).launched_as(), "claude");
+    assert_eq!(agent(None, None, Some("high")).launched_as(), "");
+
+    let exec = |env_id: Option<&str>, skipped: Option<&str>| AgentRow {
+        env_id: env_id.map(str::to_string),
+        env_skipped: skipped.map(str::to_string),
+        ..AgentRow::default()
+    };
+    assert_eq!(exec(Some("oat-env-1"), None).exec(), "pod:oat-env-1");
+    assert_eq!(exec(None, Some("no profile")).exec(), "HOST (no pod)");
+    assert_eq!(exec(None, None).exec(), "");
+}
