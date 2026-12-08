@@ -227,7 +227,7 @@ fn a_role_conflict_and_a_core_skill_conflict_are_reported_together() {
 // means a directory that fails to load and a role-name conflict elsewhere are both reported in
 // one run".
 #[test]
-#[ignore = "bug: when one plugin fails to load, a role-name conflict between the others is not reported"]
+#[ignore = "bug: when one plugin fails to load, a role-name conflict between the others is not reported (#19)"]
 fn a_plugin_that_fails_to_load_and_a_role_conflict_elsewhere_are_both_reported() {
     let p = Plugins::new();
     let broken = p.core_plugin("broken-team", "Coordinate.", "Observe.");

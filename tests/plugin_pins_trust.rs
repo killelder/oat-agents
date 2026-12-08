@@ -298,7 +298,7 @@ fn running_the_printed_trust_command_lets_the_run_start() {
 // such as "team plugins/source").
 // Source: as above — the printed command is one an operator runs as printed.
 #[test]
-#[ignore = "bug: the printed trust command does not quote a git URL, so a URL with a space cannot be trusted by running it"]
+#[ignore = "bug: the printed trust command does not quote a git URL, so a URL with a space cannot be trusted by running it (#21)"]
 fn the_printed_trust_command_works_for_a_git_url_with_a_space() {
     let source_root = tempfile::tempdir().unwrap();
     let source = source_root.path().join("team plugins").join("source");
@@ -361,7 +361,7 @@ fn the_local_plugins_file_is_read_before_the_repositorys_own() {
 // "holds a working tree checked out exactly at `commit`"; code for a cache that no longer matches:
 // `codes::PLUGIN_FETCH_FAILED` (the one ensure_commit uses for "no longer matches that commit").
 #[test]
-#[ignore = "bug: an edited file in a cached git plugin is used without being noticed; only HEAD is checked"]
+#[ignore = "bug: an edited file in a cached git plugin is used without being noticed; only HEAD is checked (#22)"]
 fn an_edited_file_in_a_cached_git_plugin_is_noticed_before_use() {
     let source_root = tempfile::tempdir().unwrap();
     let source = source_root.path().join("team");
@@ -384,7 +384,7 @@ fn an_edited_file_in_a_cached_git_plugin_is_noticed_before_use() {
 // the pin it would write is one `.oat/plugins.toml` refuses (the invalid-pin rows for
 // '/tmp/team' and '../team' above), so `init` must not write it.
 #[test]
-#[ignore = "bug: init --path accepts an absolute or parent-relative path and writes a plugins.toml that cannot be loaded"]
+#[ignore = "bug: init --path accepts an absolute or parent-relative path and writes a plugins.toml that cannot be loaded (#23)"]
 fn init_refuses_a_path_plugin_outside_the_repository() {
     let outside = tempfile::tempdir().unwrap();
     PluginBuilder::new(outside.path(), "team", "team").with_default_core();

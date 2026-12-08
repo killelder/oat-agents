@@ -91,7 +91,7 @@ fn a_format_version_that_is_not_a_whole_number_or_is_missing_is_refused_naming_t
 // src/plugin/format.rs doc comment on SUPPORTED_FORMAT_VERSION: "refused before any of its other
 // files are read (ADR-0002: "never half-parsed")". So only the manifest may be reported.
 #[test]
-#[ignore = "bug: a plugin of an unknown format version still has its other files read and reported"]
+#[ignore = "bug: a plugin of an unknown format version still has its other files read and reported (#17)"]
 fn an_unknown_format_version_is_refused_before_any_other_file_is_read() {
     let dir = valid_plugin();
     write(dir.path(), "oat-plugin.toml", "format_version = 2\nname = \"team\"\ndescription = \"d\"\n");
@@ -293,7 +293,7 @@ fn five_independent_problems_in_one_plugin_are_all_reported_together() {
 // Source: docs/plugins.md "Validation": "every malformed file, every missing file … is collected
 // and reported together" — the missing file is reported even though its role.toml is malformed.
 #[test]
-#[ignore = "bug: a role whose role.toml is malformed does not also report its missing instructions.md"]
+#[ignore = "bug: a role whose role.toml is malformed does not also report its missing instructions.md (#18)"]
 fn a_malformed_role_toml_and_a_missing_instructions_file_in_one_role_are_both_reported() {
     let dir = valid_plugin();
     write(dir.path(), ROLE_TOML, "description = \"r\"\nstart = \"fresh\"\ncolour = \"red\"\n");
@@ -309,7 +309,7 @@ fn a_malformed_role_toml_and_a_missing_instructions_file_in_one_role_are_both_re
 // Source: docs/plugins.md "Validation": "every declared skill with no matching directory is
 // collected and reported together"; "role.toml": max_concurrent is "at least `1`".
 #[test]
-#[ignore = "bug: a role with max_concurrent = 0 does not also report its declared skills that have no directory"]
+#[ignore = "bug: a role with max_concurrent = 0 does not also report its declared skills that have no directory (#18)"]
 fn a_zero_limit_and_missing_declared_skills_in_one_role_are_all_reported() {
     let dir = plugin_with_role_lines("max_concurrent = 0\nskills = [\"ghost\", \"phantom\"]\n");
     let errors = refused(dir.path());
@@ -346,7 +346,7 @@ fn a_plugin_with_no_roles_loads_with_none() {
 // launched hours into a Run". A plugin role named `oat-meta` is treated as the core role by
 // `.oat/roles.toml` and by the store (see #20), so it must not load.
 #[test]
-#[ignore = "bug: a plugin role or skill named with the core's oat- prefix loads without error"]
+#[ignore = "bug: a plugin role or skill named with the core's oat- prefix loads without error (#20)"]
 fn a_plugin_role_or_skill_named_with_the_cores_prefix_is_refused() {
     for role in ["oat-meta", "oat-reviewer"] {
         let dir = valid_plugin();
@@ -366,7 +366,7 @@ fn a_plugin_role_or_skill_named_with_the_cores_prefix_is_refused() {
 // Source: docs/plugins.md "oat-plugin.toml": "`name` — the plugin's own name. … never appears with
 // an `oat-` prefix (that prefix is the core's)".
 #[test]
-#[ignore = "bug: a plugin whose name carries the core's oat- prefix loads without error"]
+#[ignore = "bug: a plugin whose name carries the core's oat- prefix loads without error (#20)"]
 fn a_plugin_named_with_the_cores_prefix_is_refused() {
     let dir = valid_plugin();
     write(dir.path(), "oat-plugin.toml", "format_version = 1\nname = \"oat-team\"\ndescription = \"d\"\n");
