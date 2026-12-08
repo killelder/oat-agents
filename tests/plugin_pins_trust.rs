@@ -400,3 +400,76 @@ fn init_refuses_a_path_plugin_outside_the_repository() {
         assert!(!repo.path().join(".oat/plugins.toml").exists(), "{path}: nothing is written");
     }
 }
+
+// ---- the embedded example and the git cache ----
+
+// The embedded example's version is the binary's own, so the README's trust
+// command, which names no version, grants it.
+// Source: src/plugins/embedded.rs example_version doc: "always the binary's own version";
+// `plugin trust embedded --version` help: "Defaults to this binary's own version"; README step 3:
+// `oat-agents plugin trust embedded --name example`, then `meta fire`.
+#[test]
+fn the_embedded_example_is_pinned_at_the_binarys_version_and_trusted_without_naming_one() {
+    let repo = TempRepo::new();
+    let world = TestWorld::new();
+    run(&["init", "--repo", &repo.path().to_string_lossy(), "--embedded"], &world).unwrap();
+    let message = to_failure(&meta_fire(&repo.path(), &world, "first").unwrap_err()).message;
+    assert!(message.contains(&format!("--version {}", env!("CARGO_PKG_VERSION"))), "{message}");
+
+    run(&["plugin", "trust", "embedded", "--name", "example"], &world).unwrap();
+    meta_fire(&repo.path(), &world, "second").unwrap();
+    assert_eq!(first_plugin_version(&world, "second"), env!("CARGO_PKG_VERSION"));
+}
+
+// The embedded example's content hash uses the in-repository encoding.
+// Source: src/plugins/embedded.rs module doc: "Its content hash is checked by a test to equal the
+// hash of that directory"; example_content_hash doc: "using the exact same encoding
+// `hashing::hash_dir` uses for an in-repository plugin, so the two are directly comparable".
+#[test]
+fn the_embedded_examples_content_hash_equals_the_hash_of_plugins_example() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("plugins/example");
+    assert_eq!(plugins::embedded::example_content_hash(), oat_agents::hashing::hash_dir(&dir).unwrap());
+}
+
+// EP: two URLs, the same URL twice.
+// Source: src/plugins/git.rs source_hash doc: "A stable, filesystem-safe id for a git URL, so two
+// different URLs never collide in the cache and the same URL always lands in the same place";
+// cache_dir: `~/.oat/plugins/<source hash>/<commit>/` (module doc).
+#[test]
+fn each_git_url_has_its_own_stable_place_in_the_cache() {
+    let home = Path::new("/home/someone");
+    let commit = "a".repeat(40);
+    let one = plugins::git::source_hash("https://example.com/team.git");
+    let other = plugins::git::source_hash("https://example.com/other.git");
+    assert_ne!(one, other);
+    assert_eq!(one, plugins::git::source_hash("https://example.com/team.git"));
+    assert!(!one.is_empty() && one.chars().all(|c| c.is_ascii_alphanumeric()), "filesystem-safe: {one}");
+    assert_eq!(
+        plugins::git::cache_dir(home, "https://example.com/team.git", &commit),
+        home.join(".oat/plugins").join(&one).join(&commit)
+    );
+}
+
+// Fault injection: the cached checkout of a git plugin is moved to another commit.
+// Source: src/plugins/git.rs ensure_commit doc: the cache holds "a working tree checked out exactly
+// at `commit`, … re-verifying the checkout against `commit` either way"; module doc: "re-verified
+// against the commit before use every time, whether it was just fetched or was already cached".
+#[test]
+fn a_cached_git_checkout_moved_to_another_commit_is_refused() {
+    let source_root = tempfile::tempdir().unwrap();
+    let source = source_root.path().join("team");
+    let first = plugin_source(&source);
+    next_commit(&source);
+    let url = source.to_string_lossy().to_string();
+    let repo = TempRepo::new();
+    let world = TestWorld::new();
+    let pin = git_pin(&url, &first, "team");
+    common::write_plugins_config(&repo.path(), std::slice::from_ref(&pin));
+    common::trust_pin(&world, &pin);
+    meta_fire(&repo.path(), &world, "first").unwrap();
+
+    let cached = plugins::git::cache_dir(&world.home, &url, &first);
+    git(&cached, &["fetch", "--quiet", &url, "main"]);
+    git(&cached, &["checkout", "--quiet", "FETCH_HEAD"]);
+    assert_eq!(code(meta_fire(&repo.path(), &world, "second")), codes::PLUGIN_FETCH_FAILED);
+}
