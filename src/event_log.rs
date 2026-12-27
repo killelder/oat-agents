@@ -302,6 +302,20 @@ mod tests {
         }
     }
 
+    /// BVA on the era arithmetic for years before 1 (`y - 399`): year 0, the year before it,
+    /// and the edges of the 400-year era below 0. Chrono uses the same proleptic calendar.
+    #[test]
+    fn civil_dates_before_year_one_agree_with_chrono() {
+        for (year, month, day) in [(0, 1, 1), (0, 2, 29), (-1, 12, 31), (-1, 3, 1), (-399, 1, 1), (-400, 2, 29), (-401, 12, 31)] {
+            let expected = chrono::NaiveDate::from_ymd_opt(year as i32, month, day)
+                .unwrap()
+                .signed_duration_since(chrono::NaiveDate::from_ymd_opt(1970, 1, 1).unwrap())
+                .num_days();
+            assert_eq!(days_from_civil(year, month, day), expected, "{year}-{month}-{day}");
+            assert_eq!(civil_from_days(expected), (year, month, day), "day {expected}");
+        }
+    }
+
     #[test]
     fn civil_from_days_inverts_days_from_civil_over_four_centuries() {
         // One full 400-year Gregorian cycle either side of the epoch.

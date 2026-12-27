@@ -1571,3 +1571,387 @@ fn a_dispatch_names_its_model_or_backend_and_where_its_commands_ran() {
     assert_eq!(exec(None, Some("no profile")).exec(), "HOST (no pod)");
     assert_eq!(exec(None, None).exec(), "");
 }
+
+// --- Round 2 (Group 43): the shared screen text, and behaviours the first round's ----------
+// --- mutation run showed no test held ------------------------------------------------------
+
+use super::text;
+
+fn texts(spans: &[Span<'_>]) -> String {
+    spans.iter().map(|span| span.content.as_ref()).collect()
+}
+
+fn line_text(line: &Line<'_>) -> String {
+    texts(&line.spans)
+}
+
+/// `local_time` is the only clock-dependent conversion; `%s` (seconds since the epoch) reads
+/// the same in every time zone, so the instant it chose can be checked anywhere.
+#[test]
+fn local_time_converts_the_instant_it_was_given_and_nothing_else() {
+    assert_eq!(model::local_time(Some(1_758_505_260_000), None, "%s").as_deref(), Some("1758505260"));
+    assert_eq!(
+        model::local_time(None, Some("2025-09-22T01:41:00Z"), "%s").as_deref(),
+        Some("1758505260")
+    );
+    assert_eq!(
+        model::local_time(Some(0), Some("2025-09-22T01:41:00Z"), "%s").as_deref(),
+        Some("0"),
+        "epoch milliseconds win over text"
+    );
+    assert_eq!(model::local_time(None, Some("not a time"), "%s"), None);
+    assert_eq!(model::local_time(None, None, "%s"), None);
+    let offset = model::local_offset();
+    let bytes = offset.as_bytes();
+    assert_eq!(offset.len(), 6, "{offset}");
+    assert!(matches!(bytes[0], b'+' | b'-') && bytes[3] == b':', "{offset}");
+}
+
+#[test]
+fn only_the_meta_agent_is_the_meta_agent() {
+    let role = |name: Option<&str>| AgentRow { role: name.map(str::to_string), ..AgentRow::default() };
+    assert!(role(Some("oat-meta")).is_meta());
+    assert!(role(Some("meta")).is_meta());
+    assert!(!role(Some("worker")).is_meta());
+    assert!(!role(Some("oat-console")).is_meta());
+    assert!(!role(None).is_meta());
+}
+
+/// An empty worktree or branch in the Store is "none", not a blank value the roster prints.
+#[test]
+fn an_empty_branch_worktree_or_backend_reads_as_none() {
+    let run = bare_run(None);
+    let mut dispatch = bare_dispatch(None, None);
+    let rows = model::agent_rows(&run, std::slice::from_ref(&dispatch), &[]);
+    assert_eq!((rows[0].branch.as_deref(), rows[0].worktree.as_deref()), (None, None));
+    dispatch.branch = "oat/glaze/worker".to_string();
+    dispatch.worktree = "/repos/pottery.oat-glaze-worker".to_string();
+    dispatch.backend = String::new();
+    let rows = model::agent_rows(&run, std::slice::from_ref(&dispatch), &[]);
+    assert_eq!(rows[0].branch.as_deref(), Some("oat/glaze/worker"));
+    assert_eq!(rows[0].worktree.as_deref(), Some("/repos/pottery.oat-glaze-worker"));
+    assert_eq!(rows[0].agent, None);
+}
+
+/// A poll that finds the same agent on the same live session leaves its page alone: an
+/// operator typing into it keeps typing.
+#[test]
+fn a_poll_that_changes_nothing_leaves_the_page_and_its_typing_alone() {
+    let fx = fixture();
+    let session = fx.session_of("worker");
+    let mut control = RecordingControl::default();
+    control.alive.insert(session.clone());
+    control.screens.insert(session, "$ cargo test".to_string());
+    let mut state = fx.state();
+    select(&mut state, "worker");
+    state.sync_page(&control);
+    state.on_key_with(key(KeyCode::Enter), &control);
+    assert!(state.typing());
+    state.sync_page(&control);
+    state.refresh_sessions(&control);
+    assert!(state.typing(), "nothing changed, so nothing was rebuilt");
+}
+
+/// Moving to another agent opens its page on its newest lines, whatever the last one was
+/// scrolled to.
+#[test]
+fn moving_to_another_agent_opens_its_page_on_the_newest_lines() {
+    let fx = fixture();
+    let control = RecordingControl::default();
+    let mut state = fx.state();
+    arrow_to(&mut state, &control, "reviewer");
+    assert_eq!(state.tab(), Tab::Log);
+    state.set_detail_total(100);
+    state.on_key_with(key(KeyCode::PageUp), &control);
+    assert!(!state.detail_following());
+    arrow_to(&mut state, &control, "worker");
+    assert!(state.detail_following(), "a new page starts at its newest line");
+    assert_eq!(state.detail_start(), 90);
+}
+
+/// The diff tab follows the selection: moving to another live agent shows that agent's diff,
+/// and a poll picks up a diff that changed.
+#[test]
+fn the_diff_tab_follows_the_selected_agent_and_each_poll() {
+    let fx = fixture();
+    let mut control = RecordingControl::default();
+    control.alive.insert(fx.session_of("worker"));
+    control.alive.insert(fx.session_of("oat-meta"));
+    control.diffs.insert("/repos/pottery.oat-glaze-worker".to_string(), "+worker line".to_string());
+    control.diffs.insert("/repos/pottery.oat-glaze-meta".to_string(), "+meta line".to_string());
+    let mut state = fx.state();
+    arrow_to(&mut state, &control, "worker");
+    state.on_key_with(key(KeyCode::Right), &control);
+    assert_eq!(state.tab(), Tab::Diff);
+    assert_eq!(state.diff.as_ref().map(|d| d.text.as_str()), Some("+worker line"));
+
+    arrow_to(&mut state, &control, "oat-meta");
+    assert_eq!(state.tab(), Tab::Diff);
+    assert_eq!(state.diff.as_ref().map(|d| d.text.as_str()), Some("+meta line"));
+
+    control.diffs.insert("/repos/pottery.oat-glaze-meta".to_string(), "+meta line\n+another".to_string());
+    state.refresh_sessions(&control);
+    assert_eq!(state.diff.as_ref().map(|d| d.added), Some(2), "the poll re-read the diff");
+}
+
+/// `g` and `G` on the log tab: the top leaves follow, the end rejoins it.
+#[test]
+fn g_and_shift_g_go_to_the_top_and_the_newest_line_of_the_log() {
+    let fx = fixture();
+    let control = RecordingControl::default();
+    let mut state = fx.state();
+    arrow_to(&mut state, &control, "reviewer");
+    state.set_detail_total(50);
+    state.on_key_with(key(KeyCode::Char('g')), &control);
+    assert!(!state.detail_following());
+    assert_eq!(state.detail_start(), 0);
+    state.on_key_with(key(KeyCode::Char('G')), &control);
+    assert!(state.detail_following());
+    assert_eq!(state.detail_start(), 40);
+}
+
+/// `g` on the live tab reads back from the first line of the session's history; `G` goes
+/// back to the live screen.
+#[test]
+fn g_and_shift_g_on_the_live_tab_read_back_from_the_top_and_return_to_live() {
+    let fx = fixture();
+    let session = fx.session_of("worker");
+    let mut control = RecordingControl::default();
+    control.alive.insert(session.clone());
+    let history: Vec<String> = (1..=50).map(|n| format!("line {n}")).collect();
+    control.screens.insert(session, history.join("\n"));
+    let mut state = fx.state();
+    arrow_to(&mut state, &control, "worker");
+    assert_eq!(state.tab(), Tab::Live);
+
+    state.on_key_with(key(KeyCode::Char('g')), &control);
+    let preview = state.preview.as_ref().unwrap();
+    assert!(preview.scrolling());
+    assert_eq!(preview.scroll_position().map(|(first, _)| first), Some(1), "the first line");
+
+    state.on_key_with(key(KeyCode::Char('G')), &control);
+    assert!(!state.preview.as_ref().unwrap().scrolling(), "back on the live screen");
+}
+
+// --- tui/text.rs --------------------------------------------------------------------------
+
+/// BVA on the spinner's 120 ms frames and its ten-frame cycle; a clock before the epoch shows
+/// the first frame.
+#[test]
+fn the_spinner_advances_every_120_ms_and_wraps_after_ten_frames() {
+    use text::{spinner_frame, SPINNER};
+    assert_eq!(spinner_frame(0), SPINNER[0]);
+    assert_eq!(spinner_frame(119), SPINNER[0]);
+    assert_eq!(spinner_frame(120), SPINNER[1]);
+    assert_eq!(spinner_frame(1_199), SPINNER[9]);
+    assert_eq!(spinner_frame(1_200), SPINNER[0]);
+    assert_eq!(spinner_frame(-500), SPINNER[0]);
+}
+
+#[test]
+fn a_session_reads_as_its_model_without_the_vendor_prefix_then_its_effort() {
+    let session = |model: Option<&str>, effort: Option<&str>| transcript::Session {
+        model: model.map(str::to_string),
+        effort: effort.map(str::to_string),
+        ..transcript::Session::default()
+    };
+    assert_eq!(text::model_and_effort(&session(Some("claude-opus-5-5"), Some("high"))), "opus-5-5 high");
+    assert_eq!(text::model_and_effort(&session(Some("gpt-5.5"), None)), "gpt-5.5");
+    assert_eq!(text::model_and_effort(&session(None, Some("high"))), "", "an effort alone says nothing");
+}
+
+/// EP over a finished Dispatch's outcome, and a running one.
+#[test]
+fn a_dispatchs_status_column_says_how_and_when_it_ended() {
+    let running = AgentRow { entered: Some("2026-09-26T01:00:00Z".into()), ..AgentRow::default() };
+    assert_eq!(text::agent_status(&running), "running");
+    assert_eq!(text::status_color(&running), Color::White);
+    let ended = |outcome: Option<&str>| AgentRow {
+        exited: Some("2026-09-26T02:00:00Z".into()),
+        outcome: outcome.map(str::to_string),
+        ..AgentRow::default()
+    };
+    let clock = model::local_time(None, Some("2026-09-26T02:00:00Z"), "%H:%M").unwrap();
+    assert_eq!(text::agent_status(&ended(Some("failed"))), format!("failed at {clock}"));
+    assert_eq!(text::agent_status(&ended(None)), format!("exited at {clock}"));
+    assert_eq!(text::status_color(&ended(Some("failed"))), Color::Red);
+    assert_eq!(text::status_color(&ended(Some("succeeded"))), Color::DarkGray);
+    assert_eq!(text::status_color(&ended(None)), Color::DarkGray);
+    assert_eq!(text::last_seen(&ended(None)), "2026-09-26T02:00:00Z");
+    assert_eq!(text::last_seen(&running), "2026-09-26T01:00:00Z");
+    assert_eq!(text::last_seen(&AgentRow::default()), "");
+}
+
+/// EP over the events whose glyph the code calls out, and an event it does not know.
+#[test]
+fn each_kind_of_event_has_its_own_mark_and_an_unknown_one_is_quiet() {
+    assert_eq!(text::event_glyph(events::AGENT_ENTER), ("▸", Color::Green));
+    assert_eq!(text::event_glyph(events::AGENT_EXIT), ("✓", Color::Blue));
+    assert_eq!(text::event_glyph(events::NEEDS_HUMAN), (text::WAITING_MARK, Color::Yellow));
+    assert_eq!(text::event_glyph(events::ENV_SKIPPED), ("!", Color::Red), "never scrolled past");
+    assert_eq!(text::event_glyph(events::BLOCKER), ("!", Color::Red));
+    assert_eq!(text::event_glyph(events::ENV_CREATED), text::event_glyph(events::ENV_READY));
+    assert_eq!(text::event_glyph(events::ENV_DESTROYED), text::event_glyph(events::ENV_REAPED));
+    assert_eq!(text::event_glyph("an-event-from-a-newer-version"), ("·", Color::Gray));
+}
+
+/// EP over the events with their own summary, and the free text every event may carry: only
+/// its first line.
+#[test]
+fn each_timeline_row_summarises_its_event_on_one_line() {
+    let row = |value: Value| text::event_detail(&value);
+    use serde_json::json;
+    assert_eq!(row(json!({"event": "agent_enter", "role": "worker", "backend": "codex"})), "worker (codex)");
+    assert_eq!(row(json!({"event": "agent_exit", "outcome": "failed"})), "failed");
+    assert_eq!(row(json!({"event": "inbox_message", "kind": "question"})), "question");
+    assert_eq!(row(json!({"event": "exec_profile_selected", "profile": "gb10"})), "pod:gb10");
+    assert_eq!(row(json!({"event": "exec_profile_none"})), "host");
+    assert_eq!(row(json!({"event": "env_skipped", "reason": "no profile"})), "HOST (no pod) no profile");
+    assert_eq!(row(json!({"event": "run_created", "big_plan": "Glaze every pot\nThen fire"})), "Glaze every pot");
+    assert_eq!(row(json!({"event": "note", "message": "first line\nsecond line"})), "first line");
+    assert_eq!(row(json!({"event": "note"})), "");
+    assert_eq!(text::short_image("sha256:0123456789abcdef"), "0123456789ab");
+    assert_eq!(text::short_image("abc"), "abc");
+}
+
+#[test]
+fn markdown_shows_code_and_bold_as_emphasis_and_leaves_unclosed_markers_alone() {
+    let base = Style::new();
+    let spans = text::markdown_inline("run `cargo test` and **then** ship", base);
+    let words: Vec<&str> = spans.iter().map(|s| s.content.as_ref()).collect();
+    assert_eq!(words, ["run ", "cargo test", " and ", "then", " ship"]);
+    assert_eq!(spans[1].style.fg, Some(Color::Cyan));
+    assert!(spans[3].style.add_modifier.contains(Modifier::BOLD));
+    assert_eq!(texts(&text::markdown_inline("a `b and **c", base)), "a `b and **c");
+    assert!(text::markdown_inline("", base).is_empty());
+}
+
+/// EP over the block forms: heading, quote, bullets of both kinds, indentation, a fence and
+/// what sits inside it, a blank line.
+#[test]
+fn markdown_blocks_keep_the_authors_lines_and_mark_their_form() {
+    let base = Style::new();
+    let block = text::markdown_block("## Plan\n> quoted\n- one\n  * two\n\n```\n# not a heading\n```", base);
+    let lines: Vec<String> = block.iter().map(|spans| texts(spans)).collect();
+    assert_eq!(lines, ["Plan", "> quoted", "• one", "  • two", "", "```", "# not a heading", "```"]);
+    assert!(block[0][0].style.add_modifier.contains(Modifier::BOLD | Modifier::UNDERLINED));
+    assert_eq!(block[6][0].style.fg, Some(Color::Cyan), "inside a fence is code");
+}
+
+/// In Markdown a `#` starts a heading only when a space follows it. An agent's line that
+/// begins with an issue number — `#10 needs a retest` — loses its `#` and is shown as a
+/// heading.
+#[test]
+#[ignore = "bug: a line starting with #<number> is shown as a heading and loses its #"]
+fn a_line_starting_with_an_issue_number_is_not_a_heading() {
+    let block = text::markdown_block("#10 needs a retest", Style::new());
+    assert_eq!(texts(&block[0]), "#10 needs a retest");
+}
+
+/// BVA on the width below which wrapping is skipped, and the shape of a wrapped line: broken
+/// at spaces, continuations indented two columns, each word keeping its style.
+#[test]
+fn lines_wrap_at_spaces_with_continuations_indented() {
+    let bold = Style::new().add_modifier(Modifier::BOLD);
+    let line = || Line::from(vec![Span::raw("glaze the "), Span::styled("bowls and vases", bold)]);
+    assert_eq!(text::wrap_lines(vec![line()], 7).len(), 1, "under 8 columns nothing wraps");
+    let wrapped = text::wrap_lines(vec![line()], 12);
+    let shown: Vec<String> = wrapped.iter().map(line_text).collect();
+    assert_eq!(shown, ["glaze the ", "  bowls and ", "  vases"]);
+    assert!(wrapped[1].spans.iter().filter(|s| s.content.trim() == "bowls").all(|s| s.style == bold));
+    assert_eq!(text::wrap_lines(vec![line()], 80).len(), 1);
+}
+
+/// The log tab draws each wrapped line as it is, cut at the pane's edge. `wrap_lines` counts
+/// characters, not terminal columns, and never breaks a word; a CJK character takes two
+/// columns and a CJK sentence has no spaces, so an agent's reply in Chinese runs past the
+/// pane and its end is never shown.
+#[test]
+#[ignore = "bug: the log tab cuts off text wider than the pane, such as a CJK reply"]
+fn every_wrapped_line_fits_the_pane_and_no_text_is_lost() {
+    use unicode_width::UnicodeWidthStr;
+    let reply = "先把所有的碗上釉，再把花瓶放進窯裡燒，最後檢查每一件作品有沒有裂痕。";
+    let wrapped = text::wrap_lines(vec![Line::from(reply)], 20);
+    for line in &wrapped {
+        let shown = line_text(line);
+        assert!(shown.width() <= 20, "{:?} is {} columns", shown, shown.width());
+    }
+    let joined: String = wrapped.iter().map(line_text).collect::<String>().replace(' ', "");
+    assert_eq!(joined, reply);
+}
+
+fn transcript_row(kind: transcript::RowKind, text: &str) -> transcript::Row {
+    transcript::Row { time: "2026-09-26T01:00:00Z".to_string(), kind, text: text.to_string() }
+}
+
+/// EP over the row kinds, and a message of several lines, which starts under its label.
+#[test]
+fn each_transcript_row_is_labelled_and_a_long_message_starts_under_its_label() {
+    use transcript::RowKind::*;
+    let lines = text::transcript_lines(&[
+        transcript_row(Prompt, "Glaze every pot"),
+        transcript_row(Text, "On it"),
+        transcript_row(Thinking, "bowls first"),
+        transcript_row(Tool, "Bash ls"),
+        transcript_row(Result, "bowl.stl"),
+        transcript_row(You, "use celadon"),
+        transcript_row(Text, "Done:\n- bowls\n- vases"),
+    ]);
+    let shown: Vec<String> = lines.iter().map(line_text).collect();
+    let label = |n: usize| shown[n][text::STAMP_COLUMN..].split_whitespace().next().unwrap_or("").to_string();
+    let labels: Vec<String> = (0..6).map(label).collect();
+    assert_eq!(labels, ["prompt", "say", "think", "tool", "result", "you"]);
+    assert!(shown[6].ends_with("⤵"), "{:?}", shown[6]);
+    assert_eq!(&shown[7..], ["  Done:", "  • bowls", "  • vases"]);
+}
+
+fn live_session(doing: transcript::Doing, silent_ms: i64, context: Option<u64>, model: Option<&str>) -> (transcript::Session, i64) {
+    let at = 1_000_000_000;
+    (
+        transcript::Session {
+            pulse: Some(transcript::Pulse { at, doing }),
+            context,
+            model: model.map(str::to_string),
+            ..transcript::Session::default()
+        },
+        at + silent_ms,
+    )
+}
+
+/// EP over what the live view says under a running agent: inside a tool, between turns,
+/// stalled, overrunning; and for a finished one, only how full its context was.
+#[test]
+fn the_pulse_line_says_what_a_live_agent_is_doing_and_for_how_long() {
+    use transcript::Doing;
+    let say = |session: &transcript::Session, live: bool, now: i64| texts(&text::pulse_spans(Some(session), live, now));
+    let (tool, now) = live_session(Doing::Tool("Bash".into()), 5_000, None, None);
+    assert!(say(&tool, true, now).ends_with("live Bash 5s ]"), "{}", say(&tool, true, now));
+    let (turn, now) = live_session(Doing::Turn, 30_000, None, None);
+    assert!(say(&turn, true, now).ends_with("live working 30s ]"), "{}", say(&turn, true, now));
+    let (stalled, now) = live_session(Doing::Turn, 120_000, None, None);
+    assert!(say(&stalled, true, now).ends_with("[ · stalled 2m00s ]"), "{}", say(&stalled, true, now));
+    let (overrun, now) = live_session(Doing::Tool("Bash".into()), 1_500_000, None, None);
+    let spans = text::pulse_spans(Some(&overrun), true, now);
+    assert!(texts(&spans).contains("overrun Bash 25m00s"), "{}", texts(&spans));
+    assert_eq!(spans[2].style.fg, Some(Color::Yellow));
+
+    let (done, now) = live_session(Doing::Turn, 0, Some(500_000), Some("claude-opus-5-5"));
+    assert!(say(&done, false, now).ends_with("[ ✓ done ctx 50% ]"), "{}", say(&done, false, now));
+    let (quiet, now) = live_session(Doing::Turn, 0, None, None);
+    assert!(text::pulse_spans(Some(&quiet), false, now).is_empty(), "finished and nothing to say");
+    assert!(text::pulse_spans(None, true, 0).is_empty());
+}
+
+/// BVA on the context share's two warning levels, 75% and 90%.
+#[test]
+fn a_context_nearly_full_turns_the_pulse_yellow_at_75_percent_and_red_at_90() {
+    use transcript::Doing;
+    let colour = |context: u64| {
+        let (session, now) = live_session(Doing::Turn, 1_000, Some(context), Some("claude-opus-5-5"));
+        text::pulse_spans(Some(&session), true, now)[2].style.fg
+    };
+    assert_eq!(colour(749_999), Some(Color::Cyan));
+    assert_eq!(colour(750_000), Some(Color::Yellow));
+    assert_eq!(colour(899_999), Some(Color::Yellow));
+    assert_eq!(colour(900_000), Some(Color::Red));
+}
