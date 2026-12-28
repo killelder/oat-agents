@@ -1,0 +1,28 @@
+{
+  "case_id": "TC-AL-01",
+  "date": "2026-12-06",
+  "operator": "user",
+  "evidence_checked_by": "AI",
+  "analysis_by": "user interpretation provided; AI distinguishes confirmed behavior from resource-cleanup hypothesis",
+  "environment": "real CLI with recording tmux stub; no real model launched",
+  "run_id": "manual",
+  "closed_at": "2026-12-06T05:19:00.894297822Z",
+  "dispatch_id": "dispatch-87cf9d53",
+  "dispatch_run_id": "manual",
+  "dispatch_created_at": "2026-12-06T05:19:13.399862841Z",
+  "role": "unlimited",
+  "role_fire_exit": 0,
+  "saved_record_exists": true,
+  "dispatch_created_after_run_closed": true,
+  "expected": "reject the closed-Run request without a new Dispatch",
+  "actual": "accepted and saved a new Dispatch while the Run remained closed",
+  "assessment": "FAIL against the acceptance criterion; user agrees with the observed closed-Run dispatch finding",
+  "sanitization": "only the absolute temporary lab path was replaced with <LAB_ROOT>; originals retained in the lab",
+  "user_analysis_original": "我的解讀也是一樣，我明明已經關閉，但是系統能接接收關閉的派送情求，可能有潛在的資源沒有被回收乾淨",
+  "user_confirmed_interpretation": "Run 已關閉，但系統仍接受對該 Run 的派送請求。",
+  "user_hypothesis": {
+    "text": "可能有資源未被回收乾淨。",
+    "status": "unverified",
+    "needed_evidence": "compare resource inventory before and after closure; distinguish retained resources from newly accepted launches"
+  }
+}

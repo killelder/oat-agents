@@ -1,0 +1,7 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.26s
+     Running tests/lifecycle.rs (/tmp/oat-lifecycle-tools/target/debug/build/oat-agents/4641f2f7d417d213/out/lifecycle-4641f2f7d417d213)
+
+running 1 test
+test a_second_settlement_cannot_overwrite_the_first_result_or_duplicate_notifications ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.14s

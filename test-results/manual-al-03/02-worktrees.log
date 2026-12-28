@@ -1,0 +1,11 @@
+worktree <LAB_ROOT>/repo
+HEAD a94f3bba3cea5054acea06563ef722461378315e
+branch refs/heads/main
+
+worktree <LAB_ROOT>/repo.oat-manual-meta
+HEAD a94f3bba3cea5054acea06563ef722461378315e
+branch refs/heads/oat/manual/meta
+
+worktree <LAB_ROOT>/repo.oat-manual-retryable
+HEAD a94f3bba3cea5054acea06563ef722461378315e
+branch refs/heads/oat/manual/retryable

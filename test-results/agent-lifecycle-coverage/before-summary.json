@@ -1,0 +1,346 @@
+{
+  "test_command": "cargo test --locked --tests --no-fail-fast --jobs 2",
+  "test_exit_code": 0,
+  "test_counts": {
+    "passed": 206,
+    "failed": 0,
+    "ignored": 0
+  },
+  "failed_tests": [],
+  "test_binary_count": 14,
+  "raw_profile_count": 58,
+  "files": {
+    "src/commands/dispatch.rs": {
+      "lines": {
+        "count": 205,
+        "covered": 134,
+        "percent": 65.3658536585366
+      },
+      "functions": {
+        "count": 16,
+        "covered": 10,
+        "percent": 62.5
+      },
+      "instantiations": {
+        "count": 32,
+        "covered": 10,
+        "percent": 31.25
+      },
+      "regions": {
+        "count": 303,
+        "covered": 173,
+        "notcovered": 130,
+        "percent": 57.0957095709571
+      },
+      "branches": {
+        "count": 0,
+        "covered": 0,
+        "notcovered": 0,
+        "percent": 0
+      },
+      "mcdc": {
+        "count": 0,
+        "covered": 0,
+        "notcovered": 0,
+        "percent": 0
+      }
+    },
+    "src/commands/meta.rs": {
+      "lines": {
+        "count": 243,
+        "covered": 225,
+        "percent": 92.5925925925926
+      },
+      "functions": {
+        "count": 13,
+        "covered": 9,
+        "percent": 69.23076923076923
+      },
+      "instantiations": {
+        "count": 26,
+        "covered": 9,
+        "percent": 34.61538461538461
+      },
+      "regions": {
+        "count": 320,
+        "covered": 265,
+        "notcovered": 55,
+        "percent": 82.8125
+      },
+      "branches": {
+        "count": 0,
+        "covered": 0,
+        "notcovered": 0,
+        "percent": 0
+      },
+      "mcdc": {
+        "count": 0,
+        "covered": 0,
+        "notcovered": 0,
+        "percent": 0
+      }
+    },
+    "src/commands/role.rs": {
+      "lines": {
+        "count": 368,
+        "covered": 338,
+        "percent": 91.84782608695652
+      },
+      "functions": {
+        "count": 30,
+        "covered": 26,
+        "percent": 86.66666666666667
+      },
+      "instantiations": {
+        "count": 58,
+        "covered": 31,
+        "percent": 53.44827586206896
+      },
+      "regions": {
+        "count": 535,
+        "covered": 455,
+        "notcovered": 80,
+        "percent": 85.04672897196261
+      },
+      "branches": {
+        "count": 0,
+        "covered": 0,
+        "notcovered": 0,
+        "percent": 0
+      },
+      "mcdc": {
+        "count": 0,
+        "covered": 0,
+        "notcovered": 0,
+        "percent": 0
+      }
+    },
+    "src/commands/run.rs": {
+      "lines": {
+        "count": 163,
+        "covered": 99,
+        "percent": 60.73619631901841
+      },
+      "functions": {
+        "count": 12,
+        "covered": 8,
+        "percent": 66.66666666666666
+      },
+      "instantiations": {
+        "count": 24,
+        "covered": 8,
+        "percent": 33.33333333333333
+      },
+      "regions": {
+        "count": 253,
+        "covered": 128,
+        "notcovered": 125,
+        "percent": 50.59288537549407
+      },
+      "branches": {
+        "count": 0,
+        "covered": 0,
+        "notcovered": 0,
+        "percent": 0
+      },
+      "mcdc": {
+        "count": 0,
+        "covered": 0,
+        "notcovered": 0,
+        "percent": 0
+      }
+    },
+    "src/concurrency.rs": {
+      "lines": {
+        "count": 145,
+        "covered": 107,
+        "percent": 73.79310344827587
+      },
+      "functions": {
+        "count": 22,
+        "covered": 15,
+        "percent": 68.18181818181817
+      },
+      "instantiations": {
+        "count": 44,
+        "covered": 18,
+        "percent": 40.909090909090914
+      },
+      "regions": {
+        "count": 208,
+        "covered": 133,
+        "notcovered": 75,
+        "percent": 63.942307692307686
+      },
+      "branches": {
+        "count": 0,
+        "covered": 0,
+        "notcovered": 0,
+        "percent": 0
+      },
+      "mcdc": {
+        "count": 0,
+        "covered": 0,
+        "notcovered": 0,
+        "percent": 0
+      }
+    },
+    "src/launch/mod.rs": {
+      "lines": {
+        "count": 189,
+        "covered": 152,
+        "percent": 80.42328042328042
+      },
+      "functions": {
+        "count": 10,
+        "covered": 5,
+        "percent": 50
+      },
+      "instantiations": {
+        "count": 19,
+        "covered": 6,
+        "percent": 31.57894736842105
+      },
+      "regions": {
+        "count": 181,
+        "covered": 135,
+        "notcovered": 46,
+        "percent": 74.58563535911603
+      },
+      "branches": {
+        "count": 0,
+        "covered": 0,
+        "notcovered": 0,
+        "percent": 0
+      },
+      "mcdc": {
+        "count": 0,
+        "covered": 0,
+        "notcovered": 0,
+        "percent": 0
+      }
+    },
+    "src/session/tmux.rs": {
+      "lines": {
+        "count": 210,
+        "covered": 84,
+        "percent": 40
+      },
+      "functions": {
+        "count": 27,
+        "covered": 11,
+        "percent": 40.74074074074074
+      },
+      "instantiations": {
+        "count": 54,
+        "covered": 12,
+        "percent": 22.22222222222222
+      },
+      "regions": {
+        "count": 269,
+        "covered": 82,
+        "notcovered": 187,
+        "percent": 30.483271375464682
+      },
+      "branches": {
+        "count": 0,
+        "covered": 0,
+        "notcovered": 0,
+        "percent": 0
+      },
+      "mcdc": {
+        "count": 0,
+        "covered": 0,
+        "notcovered": 0,
+        "percent": 0
+      }
+    },
+    "src/store.rs": {
+      "lines": {
+        "count": 387,
+        "covered": 360,
+        "percent": 93.02325581395348
+      },
+      "functions": {
+        "count": 49,
+        "covered": 43,
+        "percent": 87.75510204081633
+      },
+      "instantiations": {
+        "count": 92,
+        "covered": 75,
+        "percent": 81.52173913043478
+      },
+      "regions": {
+        "count": 504,
+        "covered": 430,
+        "notcovered": 74,
+        "percent": 85.31746031746032
+      },
+      "branches": {
+        "count": 0,
+        "covered": 0,
+        "notcovered": 0,
+        "percent": 0
+      },
+      "mcdc": {
+        "count": 0,
+        "covered": 0,
+        "notcovered": 0,
+        "percent": 0
+      }
+    },
+    "src/worktree.rs": {
+      "lines": {
+        "count": 179,
+        "covered": 133,
+        "percent": 74.30167597765363
+      },
+      "functions": {
+        "count": 22,
+        "covered": 16,
+        "percent": 72.72727272727273
+      },
+      "instantiations": {
+        "count": 42,
+        "covered": 21,
+        "percent": 50
+      },
+      "regions": {
+        "count": 230,
+        "covered": 165,
+        "notcovered": 65,
+        "percent": 71.73913043478261
+      },
+      "branches": {
+        "count": 0,
+        "covered": 0,
+        "notcovered": 0,
+        "percent": 0
+      },
+      "mcdc": {
+        "count": 0,
+        "covered": 0,
+        "notcovered": 0,
+        "percent": 0
+      }
+    }
+  },
+  "scope_totals": {
+    "lines": {
+      "count": 2089,
+      "covered": 1632,
+      "percent": 78.1235
+    },
+    "functions": {
+      "count": 201,
+      "covered": 143,
+      "percent": 71.1443
+    },
+    "regions": {
+      "count": 2803,
+      "covered": 1966,
+      "percent": 70.1391
+    }
+  }
+}

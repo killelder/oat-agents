@@ -1,0 +1,69 @@
+{
+  "case_id": "MAN-S3-01",
+  "date": "2026-12-28",
+  "timezone": "Asia/Taipei",
+  "date_basis": "Run closed_at converted to Asia/Taipei",
+  "scope": "Agent Lifecycle & Dispatch work preservation during release, finish and clean",
+  "operator": "user",
+  "evidence_checked_by": "AI",
+  "environment": "real CLI, Git and filesystem; recording tmux stub; no real model launched",
+  "run_id": "manual",
+  "dispatch_id": "dispatch-5184cda7",
+  "role": "fresh",
+  "branch": "oat/manual/keeper",
+  "test_data_origin": "assistant-suggested example text entered by user",
+  "input_partitions": [
+    "tracked file with unstaged changes",
+    "untracked file"
+  ],
+  "launch_exit": 0,
+  "done_exit": 0,
+  "release_exit": 0,
+  "finish_exit": 0,
+  "clean_exit": 0,
+  "run_closed_at": "2026-12-28T03:54:52.090099796Z",
+  "release_worktree_removed": false,
+  "finish_worktree_removed": false,
+  "clean_worktree_removed": false,
+  "status_before": " M README.md\n?? draft.txt\n",
+  "status_after_each_stage": {
+    "release": " M README.md\n?? draft.txt\n",
+    "finish": " M README.md\n?? draft.txt\n",
+    "clean": " M README.md\n?? draft.txt\n"
+  },
+  "file_sha256_before_and_after": {
+    "README.md": "c2000b484d4e05592bf45467235e5ecae6343ac7fac418094e5714d59556ad64",
+    "draft.txt": "8f97c11e3a4d29c50234ac9e0877c696f5c15aba52ae4e8e0816889050324d78"
+  },
+  "hash_check_exit_after_each_stage": {
+    "release": 0,
+    "finish": 0,
+    "clean": 0
+  },
+  "additional_read_only_ai_checks": {
+    "draft_still_untracked": true,
+    "staged_diff_empty": true,
+    "readme_index_matches_main": true,
+    "branch_still_points_to_worktree_head": true,
+    "settlement_preserved": "Succeeded",
+    "report_preserved": "manual cleanup preservation check",
+    "released_at_preserved": "2026-12-28T03:53:09.166355849Z",
+    "user_dispatch_show_cli_execution_verified": false
+  },
+  "assessment": "PASS for content and Git-state preservation through release, finish and clean (AI evidence interpretation)",
+  "core_manual_operations_completed": true,
+  "user_analysis_received": true,
+  "remaining": [
+    "optional user dispatch show CLI check for saved settlement and report"
+  ],
+  "pasted_output_discrepancy": "Final pasted status omitted draft.txt; saved status log and current read-only Git check both contain ?? draft.txt.",
+  "limits": [
+    "one combined manual scenario, not seven manual cases",
+    "staged changes, unmerged commits, ignored files, force and concurrent cleanup not manually exercised",
+    "no real tmux/model lifecycle validated"
+  ],
+  "sanitization": "absolute temporary lab/project paths replaced in shared copies; original logs retained locally; sanitized sha256 file is a reference copy and not directly runnable",
+  "user_analysis_original": "符合原先的預期",
+  "user_analysis_type": "acceptance judgement after AI explanation; no independent causal explanation supplied",
+  "user_acceptance_outcome": "PASS"
+}

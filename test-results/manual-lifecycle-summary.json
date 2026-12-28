@@ -1,0 +1,57 @@
+{
+  "updated_date": "2026-12-28",
+  "timezone": "Asia/Taipei",
+  "purpose": "human-operated CLI reproductions and analysis status; not full project completion",
+  "manual_reproductions_completed": 4,
+  "human_analyses_received": 5,
+  "environment": "real CLI, real Git/filesystem, recording tmux stub; real model/session lifecycle not validated",
+  "cases": [
+    {
+      "case_id": "TC-AL-01",
+      "date": "2026-12-06",
+      "operator": "user",
+      "evidence": "manual-al-01/observation.json",
+      "acceptance_outcome": "FAIL",
+      "user_analysis_received": true
+    },
+    {
+      "case_id": "TC-AL-02",
+      "date": "2026-12-28",
+      "operator": "user",
+      "evidence": "manual-al-02/observation.json",
+      "acceptance_outcome": "FAIL",
+      "user_analysis_received": true
+    },
+    {
+      "case_id": "TC-AL-03",
+      "date": "2026-12-28",
+      "operator": "user",
+      "evidence": "manual-al-03/observation.json",
+      "acceptance_outcome": "FAIL",
+      "user_analysis_received": true
+    },
+    {
+      "case_id": "TC-AL-04",
+      "date": "2026-12-28",
+      "operator": "user",
+      "evidence": "manual-al-04/observation.json",
+      "acceptance_outcome": "FAIL",
+      "user_analysis_received": true
+    },
+    {
+      "case_id": "MAN-S3-01",
+      "date": "2026-12-28",
+      "operator": "user",
+      "evidence": "manual-s3-01/observation.json",
+      "acceptance_outcome": "PASS",
+      "assessment_by": "AI evidence interpretation; user accepts expected behavior",
+      "core_manual_operations_completed": true,
+      "user_analysis_received": true,
+      "user_analysis_type": "acceptance judgement after AI explanation"
+    }
+  ],
+  "analysis_status_note": "Four fault-case impact analyses plus one cleanup acceptance judgement received. Cleanup user statement is only that behavior matches expectations; causal explanation was provided by AI. Observations and attribution remain separate.",
+  "manual_cleanup_checks_completed": 1,
+  "manual_cli_cases_with_core_operations_completed": 5,
+  "counting_note": "Four fault reproductions plus one cleanup preservation scenario; seven automated cleanup tests are not counted as seven manual cases."
+}

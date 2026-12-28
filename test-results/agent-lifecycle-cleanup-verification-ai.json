@@ -1,0 +1,84 @@
+{
+  "date": "2026-12-28",
+  "timezone": "Asia/Taipei",
+  "date_basis": "user-provided environment date",
+  "operator": "AI",
+  "scope": "Agent Lifecycle & Dispatch cleanup and work preservation",
+  "product_baseline": "cb9bab181657c3132691ec24069dc18c4fc6b869",
+  "workspace_head": "519614f",
+  "product_source_changed": false,
+  "environment": "real Git and filesystem; recording tmux stub; no real model launched",
+  "checks": {
+    "cleanup": {
+      "command": "cargo test --locked --test agent_lifecycle_cleanup -- --nocapture",
+      "exit_code": 0,
+      "elapsed_seconds": 15.38,
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0,
+      "log": "agent-lifecycle-cleanup-ai.log"
+    },
+    "build": {
+      "command": "cargo build --locked --all-targets",
+      "exit_code": 0,
+      "elapsed_seconds": 0.73
+    },
+    "full-suite": {
+      "command": "cargo test --locked --no-fail-fast",
+      "exit_code": 101,
+      "elapsed_seconds": 20.4,
+      "passed": 216,
+      "failed": 4,
+      "ignored": 0,
+      "log": "agent-lifecycle-full-suite-2026-12-28-ai.log"
+    },
+    "clippy": {
+      "command": "cargo clippy --locked --all-targets -- -D warnings",
+      "exit_code": 0,
+      "elapsed_seconds": 6.56
+    },
+    "dev-docs": {
+      "command": "sh .github/scripts/check-dev-docs.sh",
+      "exit_code": 0,
+      "elapsed_seconds": 0.21
+    },
+    "license-headers": {
+      "command": "sh .github/scripts/check-license-headers.sh",
+      "exit_code": 0,
+      "elapsed_seconds": 0.21
+    },
+    "diff-check": {
+      "command": "git diff --check",
+      "exit_code": 0,
+      "elapsed_seconds": 0.03
+    }
+  },
+  "failed_tests": [
+    "a_completion_report_can_be_retried_after_an_inbox_write_failure",
+    "a_closed_run_rejects_a_limited_role_without_leaving_a_stuck_queue",
+    "a_closed_run_rejects_an_unlimited_role_without_launching",
+    "a_failed_tmux_launch_removes_its_fresh_worktree_and_branch_and_allows_retry"
+  ],
+  "previous_record": "agent-lifecycle-verification-ai.json",
+  "previous_full_suite": {
+    "passed": 209,
+    "failed": 4,
+    "ignored": 0
+  },
+  "current_full_suite": {
+    "passed": 216,
+    "failed": 4,
+    "ignored": 0
+  },
+  "new_cleanup_tests": 7,
+  "new_lifecycle_tests_since_product_baseline": 14,
+  "code_coverage_measured": false,
+  "student_manual_cleanup_execution": false,
+  "source_sha256": {
+    "tests/agent_lifecycle_cleanup.rs": "711a41a2542d4162eb8c019f553a5b71464d5de78d7a93c85876017573040c73",
+    "tests/agent_lifecycle_regressions.rs": "22bc72011972c8ce7d8a65be10a97d6871d901dcd4db127985c27a53829d0a0f",
+    "tests/lifecycle.rs": "8085f4e54cc4bed830bfc5692ee6dc5467637e8e069dbf72dc76f4fe9e9b9f2c",
+    "examples/agent_lifecycle_manual.rs": "a8927433dd8a1955dc2a5229e94b8d7e09dea905b6860c09866e0031fee76961"
+  },
+  "sanitization": "absolute project and Cargo target paths replaced in shared logs; raw logs retained locally"
+}

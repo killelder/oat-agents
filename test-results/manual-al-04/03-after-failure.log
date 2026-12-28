@@ -1,0 +1,18 @@
+{
+  "alive": true,
+  "dispatch": {
+    "backend": "claude",
+    "branch": "main",
+    "created_at": "2026-12-27T16:39:18.887386616Z",
+    "env_id": null,
+    "id": "dispatch-b89074aa",
+    "image_id": null,
+    "name": "reporter",
+    "released_at": null,
+    "report": "manual report",
+    "role": "unlimited",
+    "run_id": "manual",
+    "settled": "Succeeded",
+    "worktree": "<LAB_ROOT>/repo"
+  }
+}

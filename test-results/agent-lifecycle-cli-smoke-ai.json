@@ -1,0 +1,33 @@
+{
+  "operator": "AI",
+  "purpose": "validate manual setup and real CLI entry; not student manual evidence",
+  "cases": [
+    {
+      "case": 1,
+      "closed_run_fire_exit": 0,
+      "new_dispatch": true
+    },
+    {
+      "case": 2,
+      "closed_run_fire_exit": 0,
+      "queued": true,
+      "active": 0,
+      "waiting_after_wait": 1
+    },
+    {
+      "case": 3,
+      "first_exit": 1,
+      "worktree_remains": true,
+      "branch_remains": true,
+      "retry_exit": 1
+    },
+    {
+      "case": 4,
+      "first_exit": 1,
+      "settled_after_error": "Succeeded",
+      "retry_exit": 1,
+      "retry_code": "already_settled",
+      "delivery_timed_out": true
+    }
+  ]
+}

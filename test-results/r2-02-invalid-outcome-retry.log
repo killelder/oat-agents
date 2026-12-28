@@ -1,0 +1,7 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.23s
+     Running tests/lifecycle.rs (/tmp/oat-lifecycle-tools/target/debug/build/oat-agents/4641f2f7d417d213/out/lifecycle-4641f2f7d417d213)
+
+running 1 test
+test an_invalid_outcome_changes_nothing_and_allows_a_valid_retry ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.20s

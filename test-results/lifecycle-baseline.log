@@ -1,0 +1,19 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.30s
+     Running tests/lifecycle.rs (/tmp/oat-lifecycle-tools/target/debug/build/oat-agents/4641f2f7d417d213/out/lifecycle-4641f2f7d417d213)
+
+running 13 tests
+test a_malformed_link_changes_nothing ... ok
+test at_is_refused_for_a_fresh_role_a_missing_commit_and_beside_from ... ok
+test existing_role_runs_in_the_named_worktree ... ok
+test fresh_role_gets_its_own_child_worktree ... ok
+test a_silent_role_still_gets_the_preamble_and_the_protocol_before_its_instructions ... ok
+test from_is_refused_for_a_fresh_role ... ok
+test existing_role_gets_a_new_worktree_at_the_named_commit ... ok
+test a_linked_checklist_item_shows_the_work_fired_under_its_name ... ok
+test from_is_required_for_an_existing_role ... ok
+test a_run_goes_from_delegation_to_finish ... ok
+test meta_fire_creates_a_run_a_worktree_and_a_session ... ok
+test unknown_role_names_the_role_and_the_known_ones ... ok
+test role_fire_defaults_to_the_run_s_recorded_backend ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.46s

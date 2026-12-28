@@ -1,0 +1,18 @@
+{
+  "cleanup": {
+    "dispatches": [
+      {
+        "dispatch_id": "dispatch-d5792409",
+        "removed": true
+      }
+    ],
+    "run_id": "manual"
+  },
+  "closed_at": "2026-12-27T16:07:49.090981235Z",
+  "dropped_from_queue": [],
+  "environments": {
+    "failed": [],
+    "removed": []
+  },
+  "run_id": "manual"
+}

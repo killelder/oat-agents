@@ -1,0 +1,51 @@
+{
+  "transformation": "remove only redundant blank lines at EOF in shared log/text copies; no result lines or leading status spaces changed",
+  "originals": "retained in local temporary evidence backup and original manual labs where applicable",
+  "files": [
+    {
+      "file": "test-results/agent-lifecycle-cleanup-ai.log",
+      "original_sha256": "35bc4568c342d6bd1d371ae4b2d447e1389f850ff887738357bb102de1374181",
+      "public_sha256": "ad5f12e392a657cd706dfdff9bdbc98d5f12856f20ab5080e28754a04b5aea75"
+    },
+    {
+      "file": "test-results/lifecycle-baseline.log",
+      "original_sha256": "860d20b31148ea9c57724f041aecd3fb82c4063cf21568dffcef381e79dd7d92",
+      "public_sha256": "9f66d26df4b53413c6f2b1839e665b13cb25e604daeee29e470d42e3d9192ebf"
+    },
+    {
+      "file": "test-results/manual-al-03/02-worktrees.log",
+      "original_sha256": "dc7a18b44e43b0f15865fc9f7f67387f50f5a38d3b3cf27712ea57d3578800a3",
+      "public_sha256": "539699f518b82fff3de2ea9f77c2264d5f813ac50b57f3b546855cf9d0581e01"
+    },
+    {
+      "file": "test-results/r2-01-failed-report.log",
+      "original_sha256": "8168ff58e7b21b4004620f1b17c664d20fb60e09aad7fc5ef2139ca07fb50392",
+      "public_sha256": "d026765c7c7f3e44dcb0b7dd19a34c20922c0eca543b3fe9a69bc4415df986fb"
+    },
+    {
+      "file": "test-results/r2-02-invalid-outcome-retry.log",
+      "original_sha256": "0efe19941914eb44816e294c6fc0be93d9a5f03a0b2b87d756995679d4adc48e",
+      "public_sha256": "3d83b546a415c4e6da35dcaf922d0fe99f39dd5481f1329fb49664e0e21c68a3"
+    },
+    {
+      "file": "test-results/r2-03-repeat-settlement.log",
+      "original_sha256": "811ecc74e85973c488b9046772849b207afdbe4e201a99dc074ceb18c21b9b79",
+      "public_sha256": "255ad9125029975b6e5311256b3b5b348aa79126740292a29815986a971b7c25"
+    },
+    {
+      "file": "test-results/agent-lifecycle-coverage/before-source-coverage.txt",
+      "original_sha256": "68de2f19e0f7b39f80f82752d6a9b4a4ee98f8becfaf38098142c4e380ab74e1",
+      "public_sha256": "b2fcba72330e561d71ed8665e316e6b608cea8af145d94667a6a4c4ba26277b8"
+    },
+    {
+      "file": "test-results/agent-lifecycle-coverage/after-source-coverage.txt",
+      "original_sha256": "0fd1bbc787a10b93d857115d0f995490fabb1b6807d62bc258410906fb52d870",
+      "public_sha256": "5fe183e55000510be508420100bf247e0b94f921b8972648f9814d7be7fc549d"
+    },
+    {
+      "file": "test-results/agent-lifecycle-coverage/before-tests.log",
+      "original_sha256": "b041ce0661a714f210a2ac756a012729b82feed1cf1d120d15a2978aa297bf7d",
+      "public_sha256": "9c47b0e9d62a521b30a17ab5e278ee55c49a036598fc6eb9cd804e5d685887c8"
+    }
+  ]
+}

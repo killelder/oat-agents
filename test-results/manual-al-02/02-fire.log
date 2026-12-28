@@ -1,0 +1,11 @@
+{
+  "active": 0,
+  "dispatch_id": "dispatch-99ef6927",
+  "max_concurrent": 1,
+  "position": 1,
+  "queued": true,
+  "role": "limited",
+  "run_id": "manual",
+  "started_from_queue": []
+}
+role fire exit=0

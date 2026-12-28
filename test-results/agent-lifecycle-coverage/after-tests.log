@@ -1,0 +1,386 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.27s
+     Running unittests src/lib.rs (<COVERAGE_TARGET_DIR>/debug/build/oat-agents/23a5080c504cb84b/out/oat_agents-23a5080c504cb84b)
+
+running 127 tests
+test checklist::tests::a_link_claims_its_name_and_its_suffixed_rounds_but_not_a_longer_name ... ok
+test commands::role::tests::an_unnamed_dispatch_in_an_existing_worktree_takes_its_branch ... ok
+test commands::role::tests::a_dispatch_is_named_for_its_work_without_repeating_its_role ... ok
+test checklist::tests::progress_prefers_running_work_then_the_queue_then_the_newest_ended_dispatch ... ok
+test console::tests::repository_id_is_stable_and_distinct_per_path ... ok
+test env::commands::tests::a_command_run_against_this_exact_tree_has_nothing_standing_in_its_way ... ok
+test env::commands::tests::a_different_image_blocks_reuse_even_on_the_same_tree ... ok
+test env::commands::tests::a_failed_command_is_reported_rather_than_hidden ... ok
+test env::commands::tests::a_tree_nobody_could_fingerprint_never_qualifies ... ok
+test env::commands::tests::a_command_still_outstanding_is_blocked_by_that_and_nothing_else ... ok
+test env::commands::tests::code_edited_after_the_command_ran_is_code_it_never_saw ... ok
+test env::commands::tests::code_edited_while_the_command_ran_verified_neither_version ... ok
+test codex_session::tests::cached_tokens_are_taken_out_of_input_and_a_repeated_count_is_not_spent_twice ... ok
+test checklist::tests::a_checklist_saved_before_links_existed_still_loads ... ok
+test env::commands::tests::the_same_tree_on_another_cluster_is_another_measurement ... ok
+test env::commands::tests::following_a_dropped_stream_is_not_by_itself_a_disqualification ... ok
+test env::config::tests::a_profile_never_falls_back_to_the_callers_current_context ... ok
+test console::tests::console_baseline_names_the_repository_and_no_plugin_role ... ok
+test env::config::tests::no_config_anywhere_is_not_an_error_it_is_just_no_environment ... ok
+test env::config::tests::an_unknown_profile_fails_instead_of_running_somewhere_else ... ok
+test env::config::tests::the_machine_states_how_a_profile_is_provided_and_wins ... ok
+test env::config::tests::the_address_a_machine_pushes_to_is_not_always_the_one_pods_pull_by ... ok
+test codex_session::tests::a_worktree_session_is_its_newest_top_level_thread_and_the_threads_it_spawned ... ok
+test env::fingerprint::tests::a_repository_with_submodules_cannot_prove_what_it_covered ... ok
+test env::fingerprint::tests::a_dirty_tree_says_so_and_counts_what_is_not_tracked ... ok
+test env::fingerprint::tests::a_new_untracked_file_changes_it ... ok
+test env::fingerprint::tests::a_tree_too_big_to_hash_is_unknown_rather_than_guessed_at ... ok
+test env::fingerprint::tests::an_exhausted_budget_is_a_timeout_rather_than_a_partial_answer ... ok
+test env::fingerprint::tests::a_known_tree_is_the_same_as_itself ... ok
+test env::fingerprint::tests::a_directory_under_no_version_control_has_no_identity_rather_than_an_empty_one ... ok
+test env::image::tests::a_repository_with_no_container_definition_says_so ... ok
+test env::fingerprint::tests::an_ignored_file_does_not ... ok
+test env::kubernetes::tests::a_failure_reports_the_exit_code_the_command_really_had ... ok
+test env::kubernetes::tests::a_ttl_is_read_in_the_units_people_write_it_in ... ok
+test env::kubernetes::tests::the_manifest_carries_no_value_the_profile_did_not_give_it ... ok
+test env::fingerprint::tests::two_unknown_trees_are_never_the_same_tree ... ok
+test env::scaffold::tests::a_new_profile_is_added_to_an_existing_machine_file_without_disturbing_the_rest ... ok
+test env::image::tests::the_hash_covers_everything_the_container_is_built_from ... ok
+test env::scaffold::tests::a_fresh_repository_gets_both_files ... ok
+test env::state::tests::a_command_finds_the_environment_bound_to_the_worktree_it_is_in ... ok
+test env::scaffold::tests::the_template_uncommented_is_a_valid_profile ... ok
+test env::state::tests::a_command_that_never_came_back_is_still_in_the_ledger ... ok
+test env::state::tests::a_ledger_written_before_fingerprints_still_counts ... ok
+test env::state::tests::a_run_remembers_the_profile_its_roles_inherit ... ok
+test env::scaffold::tests::an_existing_profile_of_the_same_name_is_left_alone ... ok
+test env::state::tests::a_worktree_finds_what_every_role_ran_in_it ... ok
+test env::state::tests::an_environment_that_belongs_to_another_role_says_so ... ok
+test env::state::tests::following_a_dropped_stream_closes_the_command_it_rejoined ... ok
+test env::state::tests::evidence_older_than_the_window_is_left_out ... ok
+test env::fingerprint::tests::an_untracked_symlink_is_read_as_its_target_not_followed ... ok
+test env::tests::a_name_that_cannot_be_used_is_reduced_to_one_that_can ... ok
+test env::workspace::tests::a_relative_worktree_is_refused_rather_than_guessed_at ... ok
+test env::workspace::tests::the_workspace_keeps_the_path_it_has_outside ... ok
+test env::tests::an_environment_is_named_for_its_run_role_and_worktree ... ok
+test event_log::tests::a_runs_goal_is_read_under_its_new_name_or_its_old_one ... ok
+test event_log::tests::epoch_millis_round_trips_through_now_iso ... ok
+test event_log::tests::hash_id_has_the_role_hex_name_shape ... ok
+test env::fingerprint::tests::changing_gitignore_itself_does ... ok
+test launch::tests::both_backends_start_interactive_so_the_session_outlives_its_first_turn ... ok
+test env::state::tests::roles_share_a_worktree_in_turn_so_the_newest_binding_is_the_live_one ... ok
+test plugins::embedded::tests::an_unknown_embedded_plugin_name_is_refused ... ok
+test plugins::embedded::tests::the_embedded_example_matches_the_repository_directory ... ok
+test hashing::tests::an_edit_a_rename_or_a_mode_change_all_change_the_hash ... ok
+test env::state::tests::the_ledger_counts_what_ran_and_what_failed ... ok
+test hashing::tests::hashing_the_same_tree_twice_is_stable ... ok
+test env::fingerprint::tests::editing_a_tracked_file_changes_it_and_putting_it_back_restores_it ... ok
+test env::fingerprint::tests::the_same_code_hashes_the_same_way_twice ... ok
+test env::fingerprint::tests::making_a_tracked_file_executable_does ... ok
+test plugins::snapshot::tests::a_snapshot_round_trips_into_a_loadable_catalog_in_pin_order ... ok
+test plugins::tests::a_path_pin_whose_declared_name_differs_from_its_entry_fails_naming_both ... ok
+test plugins::tests::an_invalid_commit_length_is_refused_at_parse_time ... ok
+test plugins::tests::config_round_trips_through_render_and_parse ... ok
+test pricing::tests::a_gpt_model_prices_by_its_own_rates_and_an_unpublished_one_as_none ... ok
+test pricing::tests::an_unknown_model_prices_as_none ... ok
+test pricing::tests::opus_and_sonnet_5_5_price_by_their_own_rates_not_their_family_prefix ... ok
+test pricing::tests::sums_tokens_per_model_and_prices_a_known_one ... ok
+test role::repository::tests::a_core_role_takes_no_limit ... ok
+test role::repository::tests::a_field_the_repository_leaves_out_keeps_the_plugins ... ok
+test plugins::tests::a_path_pin_verifies_its_content_hash_and_declared_name ... ok
+test role::repository::tests::a_role_and_both_core_roles_take_a_backend_and_a_model ... ok
+test role::repository::tests::an_unknown_backend_is_refused ... ok
+test store::tests::a_dispatch_is_known_by_its_name_and_one_recorded_without_one_by_its_runs ... ok
+test plugins::snapshot::tests::reopening_a_console_replaces_the_snapshot_instead_of_merging_into_it ... ok
+test store::tests::a_message_written_as_worker_done_is_delivered_as_member_done ... ok
+test store::tests::run_json_round_trips_with_and_without_plugin_records ... ok
+test plugins::tests::a_repository_with_no_plugins_toml_is_uninitialised ... ok
+test tests::big_plan_still_parses_as_goal_but_is_not_advertised ... ok
+test tests::every_subcommand_says_what_it_is_for ... ok
+test transcript::tests::a_codex_dispatch_does_not_take_the_transcript_of_a_claude_one_in_its_worktree ... ok
+test transcript::tests::a_finished_turn_with_no_outstanding_tool_stalls_after_the_quiet_window ... ok
+test transcript::tests::an_outstanding_tool_call_is_working_however_long_it_has_been_silent ... ok
+test trust::tests::a_grant_is_recorded_and_a_different_version_is_still_untrusted ... ok
+test trust::tests::granting_the_same_key_twice_does_not_duplicate_it ... ok
+test store::tests::a_reply_is_visible_to_the_message_it_answers ... ok
+test tui::live::tests::ctrl_bracket_is_the_way_out ... ok
+test tests::cli_definition_is_internally_consistent ... ok
+test tui::live::tests::keys_reach_the_agent_by_their_tmux_names ... ok
+test tui::tests::a_copy_reaches_the_terminal_as_base64 ... ok
+test plugins::git::tests::a_commit_that_does_not_exist_on_the_remote_fails_naming_the_source ... ok
+test store::tests::an_undelivered_message_is_delivered_once_and_not_redelivered_after_ack ... ok
+test tui::tests::a_finished_run_can_be_cleaned_from_the_picker_and_an_open_one_cannot ... ok
+test plugins::git::tests::a_shallow_fetch_lands_exactly_at_the_pinned_commit_and_is_reused_on_a_second_call ... ok
+test tui::tests::a_finished_agent_has_its_timeline_and_its_log_which_says_where_it_ran ... ok
+test tui::tests::a_codex_reviewer_shows_the_tokens_and_cost_its_codex_session_recorded ... ok
+test plugins::git::tests::a_failed_fetch_leaves_nothing_cached_so_the_next_attempt_fetches_again ... ok
+test tui::tests::a_linked_checklist_item_shows_its_work_and_flags_work_finished_but_unchecked ... ok
+test tui::tests::closing_a_run_from_its_view_takes_a_deliberate_yes ... ok
+test tui::tests::closing_a_run_from_the_picker_takes_a_deliberate_yes ... ok
+test tui::tests::selecting_a_dispatch_narrows_the_timeline_to_its_own_entries ... ok
+test tui::tests::dragging_across_the_live_screen_copies_what_it_crossed_without_moving_the_screen ... ok
+test tui::tests::the_console_window_has_a_screen_and_a_log_and_nothing_to_close_but_itself ... ok
+test tui::tests::every_key_is_listed_in_at_most_three_rows_no_wider_than_the_cap ... ok
+test tui::tests::the_checklist_panel_shows_the_runs_items_and_how_many_are_done ... ok
+test tui::tests::the_no_transcript_note_names_the_agents_own_backend ... ok
+test tui::tests::the_arrows_pick_an_agent_and_its_page_follows_on_the_tab_last_chosen ... ok
+test tui::tests::selecting_a_live_agent_shows_its_screen_and_enter_hands_it_every_key ... ok
+test tui::tests::the_console_key_opens_the_repository_the_view_was_started_in ... ok
+test tui::tests::the_event_filter_cycles_through_all_lifecycle_and_decisions ... ok
+test tui::tests::the_picker_opens_a_run_on_enter_or_the_right_arrow ... ok
+test worktree::tests::sanitize_segment_keeps_only_lowercase_alphanumerics_and_single_dashes ... ok
+test tui::tests::the_meta_agent_is_named_under_meta_as_its_launch_named_it ... ok
+test worktree::tests::branch_and_worktree_names_follow_the_spec_shape ... ok
+test tui::tests::the_picker_lists_every_run_with_its_title_its_pod_and_who_it_waits_on ... ok
+test tui::tests::the_run_view_names_every_dispatch_where_it_runs_and_the_keys ... ok
+test tui::tests::the_diff_tab_shows_what_the_worktree_changed ... ok
+test plugins::tests::a_latest_pin_is_trusted_as_latest_and_loads_the_commit_the_remote_is_at_now ... ok
+test tui::tests::v_selects_with_the_keys_and_y_copies ... ok
+
+test result: ok. 127 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.35s
+
+     Running unittests src/main.rs (<COVERAGE_TARGET_DIR>/debug/build/oat-agents/a1a445f41fd7c0a3/out/oat_agents-a1a445f41fd7c0a3)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/agent_lifecycle_cleanup.rs (<COVERAGE_TARGET_DIR>/debug/build/oat-agents/073c4967f717b826/out/agent_lifecycle_cleanup-073c4967f717b826)
+
+running 7 tests
+test clean_rejects_an_open_run_without_changing_work_or_lifecycle_records ... ok
+test release_preserves_unstaged_changes_without_force ... ok
+test clean_removes_a_clean_worktree_and_merged_branch_after_an_earlier_keep ... ok
+test clean_keeps_unmerged_commits_reachable_after_worktree_removal_and_retry ... ok
+test finish_and_clean_preserve_staged_unstaged_and_untracked_work ... ok
+test release_preserves_staged_changes_and_the_index_without_force ... ok
+test release_preserves_an_untracked_file_without_force ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.92s
+
+     Running tests/agent_lifecycle_regressions.rs (<COVERAGE_TARGET_DIR>/debug/build/oat-agents/1b03a8286a3e0426/out/agent_lifecycle_regressions-1b03a8286a3e0426)
+
+running 4 tests
+test a_completion_report_can_be_retried_after_an_inbox_write_failure ... FAILED
+test a_failed_tmux_launch_removes_its_fresh_worktree_and_branch_and_allows_retry ... FAILED
+test a_closed_run_rejects_a_limited_role_without_leaving_a_stuck_queue ... FAILED
+test a_closed_run_rejects_an_unlimited_role_without_launching ... FAILED
+
+failures:
+
+---- a_completion_report_can_be_retried_after_an_inbox_write_failure stdout ----
+TC-AL-04 observed: {"completion_messages":0,"initial_error_code":"internal_error","retry_error_code":"already_settled","retry_ok":false,"settled_after_error":true,"settlement_events":0}
+
+thread 'a_completion_report_can_be_retried_after_an_inbox_write_failure' (752846) panicked at tests/agent_lifecycle_regressions.rs:374:5:
+repairing the inbox must allow a consistent, single report delivery; observed: {"completion_messages":0,"initial_error_code":"internal_error","retry_error_code":"already_settled","retry_ok":false,"settled_after_error":true,"settlement_events":0}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_failed_tmux_launch_removes_its_fresh_worktree_and_branch_and_allows_retry stdout ----
+TC-AL-03 observed: {"branch_remains":true,"initial_error_code":"internal_error","new_dispatch_records_after_failure":0,"registered_worktree_remains":true,"same_name_retry_ok":false,"worktree_remains":true}
+
+thread 'a_failed_tmux_launch_removes_its_fresh_worktree_and_branch_and_allows_retry' (752847) panicked at tests/agent_lifecycle_regressions.rs:296:5:
+failed launch must leave no fresh worktree/branch and permit retry; observed: {"branch_remains":true,"initial_error_code":"internal_error","new_dispatch_records_after_failure":0,"registered_worktree_remains":true,"same_name_retry_ok":false,"worktree_remains":true}
+
+---- a_closed_run_rejects_a_limited_role_without_leaving_a_stuck_queue stdout ----
+TC-AL-02 observed: {"active":0,"queued":true,"request_ok":true,"run_open":false,"waiting_after_fire":1,"waiting_after_wait":1}
+
+thread 'a_closed_run_rejects_a_limited_role_without_leaving_a_stuck_queue' (752844) panicked at tests/agent_lifecycle_regressions.rs:205:5:
+closed Run must reject instead of accepting an unlaunchable queue entry; observed: {"active":0,"queued":true,"request_ok":true,"run_open":false,"waiting_after_fire":1,"waiting_after_wait":1}
+
+---- a_closed_run_rejects_an_unlimited_role_without_launching stdout ----
+TC-AL-01 observed: {"new_dispatches":1,"new_session_calls":1,"request_ok":true,"run_open":false,"waiting":0}
+
+thread 'a_closed_run_rejects_an_unlimited_role_without_launching' (752845) panicked at tests/agent_lifecycle_regressions.rs:173:5:
+closed Run must reject before launch or enqueue; observed: {"new_dispatches":1,"new_session_calls":1,"request_ok":true,"run_open":false,"waiting":0}
+
+
+failures:
+    a_closed_run_rejects_a_limited_role_without_leaving_a_stuck_queue
+    a_closed_run_rejects_an_unlimited_role_without_launching
+    a_completion_report_can_be_retried_after_an_inbox_write_failure
+    a_failed_tmux_launch_removes_its_fresh_worktree_and_branch_and_allows_retry
+
+test result: FAILED. 0 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.73s
+
+error: test failed, to rerun pass `--test agent_lifecycle_regressions`
+     Running tests/baseline.rs (<COVERAGE_TARGET_DIR>/debug/build/oat-agents/c0c03380833e0896/out/baseline-c0c03380833e0896)
+
+running 3 tests
+test the_meta_agent_baseline_names_every_inbox_message_kind_the_cli_sends ... ok
+test the_baseline_names_no_role_the_core_does_not_own_and_states_no_team_policy ... ok
+test the_core_prompts_use_the_glossarys_words ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/concurrency.rs (<COVERAGE_TARGET_DIR>/debug/build/oat-agents/d0ce7bc46047c8de/out/concurrency-d0ce7bc46047c8de)
+
+running 6 tests
+test a_repository_limit_for_an_unknown_role_refuses_the_run ... ok
+test a_zero_limit_is_refused_wherever_it_is_written ... ok
+test finishing_a_run_drops_what_is_still_queued ... ok
+test releasing_a_dispatch_starts_the_next_one_waiting ... ok
+test a_role_at_its_plugin_default_queues_and_starts_once_a_dispatch_settles ... ok
+test the_repository_overrides_the_plugin_default ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.22s
+
+     Running tests/console.rs (<COVERAGE_TARGET_DIR>/debug/build/oat-agents/e471fae1eb0ba340/out/console-e471fae1eb0ba340)
+
+running 11 tests
+test a_backend_that_contradicts_the_plugins_choice_is_refused ... ok
+test the_console_baseline_prohibits_the_inbox_release_teardown_and_interactive_panels ... ok
+test each_repositorys_read_only_run_listing_only_shows_its_own_runs ... ok
+test a_skill_with_a_script_lands_in_the_consoles_directory_with_the_script_executable ... ok
+test the_consoles_prompt_carries_the_catalogs_instructions_after_its_baseline ... ok
+test opening_a_console_delivers_the_core_system_view_skill_even_when_the_catalog_declares_none ... ok
+test the_console_runs_on_the_backend_its_plugin_chooses ... ok
+test without_a_plugins_choice_the_console_takes_the_request_or_claude_code ... ok
+test the_consoles_own_system_view_cross_reference_is_rewritten_per_backend ... ok
+test the_repositorys_roles_toml_chooses_the_consoles_backend_and_model_over_its_plugins ... ok
+test two_consoles_opened_from_two_repositories_get_two_directories ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+
+     Running tests/example_plugin.rs (<COVERAGE_TARGET_DIR>/debug/build/oat-agents/e1ba99f4ca84789f/out/example_plugin-e1ba99f4ca84789f)
+
+running 1 test
+test the_example_plugin_loads_with_no_errors_through_the_external_plugin_path ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/exec_environment.rs (<COVERAGE_TARGET_DIR>/debug/build/oat-agents/f1cc49b1663aafe5/out/exec_environment-f1cc49b1663aafe5)
+
+running 10 tests
+test env_doctor_reports_what_is_missing_on_a_machine_with_no_cluster ... ok
+test no_exec_is_deliberate_and_carries_no_warning ... ok
+test meta_fire_reports_the_profile_it_selected_and_logs_it ... ok
+test exec_environment_false_gets_no_environment_even_when_the_run_has_a_profile ... ok
+test prior_verification_true_carries_the_ledgers_reusable_entries_and_false_does_not ... ok
+test meta_finish_removes_the_runs_environments_and_reports_them ... ok
+test exec_environment_false_never_gets_prior_verification_either ... ok
+test a_run_with_no_profile_says_so_at_meta_fire_and_at_every_role_that_wanted_one ... ok
+test exec_environment_true_gets_one_when_the_run_has_a_profile ... ok
+test role_fire_reports_the_pod_it_bound ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.53s
+
+     Running tests/init.rs (<COVERAGE_TARGET_DIR>/debug/build/oat-agents/92434ddb87e66329/out/init-92434ddb87e66329)
+
+running 5 tests
+test init_never_overwrites_an_existing_configuration_without_force ... ok
+test init_also_scaffolds_an_execution_profile_when_asked ... ok
+test init_with_a_path_plugin_pins_its_current_content_hash ... ok
+test init_local_leaves_git_status_clean ... ok
+test init_without_local_writes_dot_oat_plugins_toml ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/install.rs (<COVERAGE_TARGET_DIR>/debug/build/oat-agents/c5f5f832b1383aa1/out/install-c5f5f832b1383aa1)
+
+running 3 tests
+install.sh: unknown option '--bogus'
+Usage: install.sh [OPTIONS]
+       curl -fsSL https://raw.githubusercontent.com/Noopher-AI/oat-agents/main/install.sh | sh -s -- [OPTIONS]
+
+Builds the oat-agents binary and installs it, plus the oat-agents-cli skill. Run from outside
+a checkout, it fetches the source into a temporary directory first and removes it afterwards.
+
+Options:
+  --bin-dir <path>     Where to install the oat-agents binary (default: ~/.local/bin)
+  --skill-root <path>  Where to install the oat-agents-cli skill (default: ~/.agents/skills)
+  --skip-skill         Install only the binary, not the skill
+  --ref <ref>          Branch, tag or commit to build when fetching the source (default: main)
+  --help               Print this message
+
+Environment:
+  OAT_AGENTS_REPO      Where to fetch the source from (default: the GitHub repository)
+test install_sh_rejects_an_unknown_flag ... ok
+Building oat-agents (cargo build --release --locked)...
+Building oat-agents (cargo build --release --locked)...
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on build directory
+    Finished `release` profile [optimized] target(s) in 0.41s
+    Finished `release` profile [optimized] target(s) in 0.47s
+Installed oat-agents to /tmp/.tmpVDx6Hh/bin/oat-agents
+Note: /tmp/.tmpVDx6Hh/bin is not on your PATH.
+Installed the oat-agents-cli skill to /tmp/.tmpVDx6Hh/skills/oat-agents-cli/SKILL.md
+test install_sh_honours_its_overrides ... ok
+Installed oat-agents to /tmp/.tmpGyaIlN/bin/oat-agents
+Note: /tmp/.tmpGyaIlN/bin is not on your PATH.
+test install_sh_skip_skill_installs_only_the_binary ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.59s
+
+     Running tests/lifecycle.rs (<COVERAGE_TARGET_DIR>/debug/build/oat-agents/48ce07c2c171d6e4/out/lifecycle-48ce07c2c171d6e4)
+
+running 16 tests
+test a_malformed_link_changes_nothing ... ok
+test at_is_refused_for_a_fresh_role_a_missing_commit_and_beside_from ... ok
+test a_silent_role_still_gets_the_preamble_and_the_protocol_before_its_instructions ... ok
+test a_failed_dispatch_preserves_its_report_and_notifies_the_meta_agent ... ok
+test an_invalid_outcome_changes_nothing_and_allows_a_valid_retry ... ok
+test a_second_settlement_cannot_overwrite_the_first_result_or_duplicate_notifications ... ok
+test a_linked_checklist_item_shows_the_work_fired_under_its_name ... ok
+test existing_role_gets_a_new_worktree_at_the_named_commit ... ok
+test from_is_refused_for_a_fresh_role ... ok
+test from_is_required_for_an_existing_role ... ok
+test existing_role_runs_in_the_named_worktree ... ok
+test meta_fire_creates_a_run_a_worktree_and_a_session ... ok
+test fresh_role_gets_its_own_child_worktree ... ok
+test unknown_role_names_the_role_and_the_known_ones ... ok
+test role_fire_defaults_to_the_run_s_recorded_backend ... ok
+test a_run_goes_from_delegation_to_finish ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.72s
+
+     Running tests/plugin.rs (<COVERAGE_TARGET_DIR>/debug/build/oat-agents/5a0825d0af6b654f/out/plugin-5a0825d0af6b654f)
+
+running 9 tests
+test a_plugin_set_supplying_no_core_instructions_fails_naming_the_missing_files ... ok
+test two_plugins_defining_the_same_role_name_fail_naming_both ... ok
+test a_malformed_manifest_names_the_file ... ok
+test an_unknown_field_names_the_file ... ok
+test a_bogus_core_file_for_a_role_that_does_not_exist_is_refused ... ok
+test a_missing_instruction_file_names_the_file ... ok
+test loading_the_fixture_plugins_proves_every_kind_of_customization ... ok
+test only_the_console_may_choose_its_backend_and_only_a_known_one ... ok
+test the_fixture_plugin_s_properties_reach_a_real_launch ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+
+     Running tests/plugin_trust.rs (<COVERAGE_TARGET_DIR>/debug/build/oat-agents/feb9fd9dd3bacf5d/out/plugin_trust-feb9fd9dd3bacf5d)
+
+running 8 tests
+test the_console_launch_is_gated_exactly_like_meta_fire ... ok
+test meta_fire_in_an_uninitialised_repository_fails_and_names_init ... ok
+test two_plugins_defining_one_role_name_fail_the_gate ... ok
+test plugin_list_reports_trust_status_without_starting_anything ... ok
+test a_started_runs_run_json_and_workflow_log_name_every_plugin_with_its_exact_version ... ok
+test an_untrusted_plugin_fails_and_prints_the_trust_command_and_trusting_it_starts_the_run ... ok
+test the_embedded_example_plugin_resolves_trusts_and_starts_a_run ... ok
+test changing_the_pins_content_hash_voids_trust ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+
+     Running tests/role_settings.rs (<COVERAGE_TARGET_DIR>/debug/build/oat-agents/8026b80c6c9b5d5c/out/role_settings-8026b80c6c9b5d5c)
+
+running 3 tests
+test an_unknown_backend_in_roles_toml_refuses_the_run ... ok
+test the_repository_chooses_the_meta_agents_backend_and_model_when_meta_fire_names_none ... ok
+test the_repository_chooses_a_roles_backend_and_model_over_the_plugin_and_the_run ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+
+     Running tests/skills.rs (<COVERAGE_TARGET_DIR>/debug/build/oat-agents/7d8996eb6b09701d/out/skills-7d8996eb6b09701d)
+
+running 7 tests
+test a_second_launch_replaces_a_skill_this_role_no_longer_declares ... ok
+test a_launch_materializes_exactly_the_declared_skills_and_leaves_git_status_clean ... ok
+test codex_skills_land_under_agents_skills ... ok
+test a_tracked_skill_behind_a_symlinked_skill_dir_still_refuses_the_launch ... ok
+test a_repository_skill_of_the_same_name_refuses_the_launch_and_creates_nothing ... ok
+test skills_written_through_a_symlinked_skill_dir_leave_git_status_clean ... ok
+test skill_md_rewrite_only_touches_a_declared_cross_reference_never_a_shell_variable ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+error: 1 target failed:
+    `--test agent_lifecycle_regressions`

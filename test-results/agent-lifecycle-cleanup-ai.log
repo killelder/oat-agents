@@ -1,0 +1,15 @@
+Evidence: AI-operated execution; absolute project and Cargo target paths replaced. Raw log retained locally.
+   Compiling oat-agents v0.1.0 (<PROJECT_ROOT>)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 14.72s
+     Running tests/agent_lifecycle_cleanup.rs (<CARGO_TARGET_DIR>/debug/build/oat-agents/9db1a8104dd9a537/out/agent_lifecycle_cleanup-9db1a8104dd9a537)
+
+running 7 tests
+test release_preserves_unstaged_changes_without_force ... ok
+test release_preserves_an_untracked_file_without_force ... ok
+test clean_removes_a_clean_worktree_and_merged_branch_after_an_earlier_keep ... ok
+test clean_keeps_unmerged_commits_reachable_after_worktree_removal_and_retry ... ok
+test release_preserves_staged_changes_and_the_index_without_force ... ok
+test finish_and_clean_preserve_staged_unstaged_and_untracked_work ... ok
+test clean_rejects_an_open_run_without_changing_work_or_lifecycle_records ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
