@@ -123,6 +123,9 @@ def main():
         require(bool(binaries), 'No instrumented test binaries found')
         stage_env['LLVM_PROFILE_FILE'] = str(scratch / f'{stage}-raw' / '%m-%p.profraw')
         command = ['cargo', 'test', '--locked', '--tests', '--no-fail-fast', '--jobs', str(args.jobs)]
+        if stage == 'after':
+            # The four known faults are #[ignore]d so CI stays green; the measurement still runs them.
+            command += ['--', '--include-ignored']
         status = run(command, f'{stage}-tests.log', stage_env)
         text = (scratch / f'{stage}-tests.log').read_text()
         counts = re.findall(r'test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored;', text)

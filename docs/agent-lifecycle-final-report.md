@@ -59,6 +59,8 @@
 
 本分工的交付標準是：新增案例可重跑，四項已知失敗清楚列出，其他檢查通過，人工與 AI 證據分開歸屬，文件及來源雜湊一致。它不等於產品已修復或可無條件合併。完整 cargo test 仍因四項已知回歸案例回傳 101；維護者 review 時需看到此結果，不能移除斷言或忽略失敗以取得全綠。
 
+> 更新（2026-12-28，PR #28 協作修改）：四項已知問題測試 TC-AL-01～04 已標記為 `#[ignore = "bug: ..."]`，追蹤於 [#29](https://github.com/killelder/oat-agents/issues/29)（TC-AL-01、02，可能同一根因）、[#5](https://github.com/killelder/oat-agents/issues/5)（TC-AL-03）、[#30](https://github.com/killelder/oat-agents/issues/30)（TC-AL-04）；測試本體與斷言未改，問題尚未修復。本分支的預設套件因此為 216 通過、0 失敗、4 ignored；加上 `-- --ignored` 仍會重現四項失敗（exit=101）。本文其他段落的「216 通過、4 失敗」是標記前的原始執行紀錄，予以保留。
+
 ## 3. 自動化結果與涵蓋改善
 
 原 lifecycle 基準 13 個案例由本人執行全部通過。新增 14 個案例：結果回報／拒絕處理 3 項、故障回歸 4 項、成果保護 7 項。既有 13 項保留，因此三個相關 integration test target 合計 27 個案例，23 通過、4 失敗。
@@ -117,7 +119,7 @@ AI 提高了跨檔案一致性斷言與故障重現的整理效率，但產生�
 ```sh
 cargo test --locked --test lifecycle
 cargo test --locked --test agent_lifecycle_cleanup
-cargo test --locked --test agent_lifecycle_regressions -- --nocapture
+cargo test --locked --test agent_lifecycle_regressions -- --ignored --nocapture
 cargo test --locked --no-fail-fast
 cargo build --locked --all-targets
 cargo clippy --locked --all-targets -- -D warnings
@@ -125,7 +127,7 @@ sh .github/scripts/check-dev-docs.sh
 sh .github/scripts/check-license-headers.sh
 ```
 
-第三個及完整套件測試預期出現四項失敗，exit=101；這是本次提交的故障重現證據。前兩個 target 預期分別 16／7 項通過。操作指南見 [四項故障重現](agent-lifecycle-regressions.md)與 [成果保護驗收](agent-lifecycle-cleanup-testing.md)。不需刪除或修改自己的正式 repository 成果。
+第三個指令預期出現四項失敗，exit=101；這是本次提交的故障重現證據。完整套件預期 216 通過、0 失敗、4 ignored；ignored 不表示通過或已修復。前兩個 target 預期分別 16／7 項通過。操作指南見 [四項故障重現](agent-lifecycle-regressions.md)與 [成果保護驗收](agent-lifecycle-cleanup-testing.md)。不需刪除或修改自己的正式 repository 成果。
 
 | 交付物 | 位置 |
 | --- | --- |

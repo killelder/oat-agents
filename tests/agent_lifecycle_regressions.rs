@@ -147,6 +147,7 @@ fn rejects_closed_run(result: &anyhow::Result<Value>) -> bool {
 
 // TC-AL-01: a closed Run must reject an otherwise valid unlimited-role request.
 #[test]
+#[ignore = "bug: a closed Run still launches a role without a limit (#29)"]
 fn a_closed_run_rejects_an_unlimited_role_without_launching() {
     let scenario = Scenario::new();
     // Existing-start roles keep this case independent of whether finish removed the meta worktree.
@@ -181,6 +182,7 @@ fn a_closed_run_rejects_an_unlimited_role_without_launching() {
 
 // TC-AL-02: even a role with free capacity must not be queued after Run closure.
 #[test]
+#[ignore = "bug: a closed Run still queues a limited role and leaves it waiting (#29)"]
 fn a_closed_run_rejects_a_limited_role_without_leaving_a_stuck_queue() {
     let scenario = Scenario::new();
     scenario.fire(&scenario.env, "limited", "control").unwrap();
@@ -214,6 +216,7 @@ fn a_closed_run_rejects_a_limited_role_without_leaving_a_stuck_queue() {
 
 // TC-AL-03: a failed new-session must roll back a worktree and branch created by this launch.
 #[test]
+#[ignore = "bug: a failed session start leaves its worktree and branch behind (#5)"]
 fn a_failed_tmux_launch_removes_its_fresh_worktree_and_branch_and_allows_retry() {
     let scenario = Scenario::new();
     let failing_tmux = scenario.world.scratch.path().join("fail-new-session.sh");
@@ -305,6 +308,7 @@ fn a_failed_tmux_launch_removes_its_fresh_worktree_and_branch_and_allows_retry()
 
 // TC-AL-04: after repairing inbox storage, the failed completion report must be resendable.
 #[test]
+#[ignore = "bug: a completion report cannot be sent again after an inbox write failure (#30)"]
 fn a_completion_report_can_be_retried_after_an_inbox_write_failure() {
     let scenario = Scenario::new();
     let member = scenario

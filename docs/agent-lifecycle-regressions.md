@@ -4,6 +4,8 @@
 
 受測程式基準為 `cb9bab181657c3132691ec24069dc18c4fc6b869`；本工作分支新增測試與文件，未修改產品程式。使用者選定以下四個情境，AI 協助實作與初次自動化驗證。四項人工 CLI 操作與使用者本人影響分析均已收到；AI 已核對並保存證據。使用者原始推測與證據支持的結論分開記錄，收到分析不代表影響假設已獲驗證。
 
+> 更新（2026-12-28，PR #28 協作修改）：四項已知問題測試 TC-AL-01～04 已標記為 `#[ignore = "bug: ..."]`，追蹤於 [#29](https://github.com/killelder/oat-agents/issues/29)（TC-AL-01、02，可能同一根因）、[#5](https://github.com/killelder/oat-agents/issues/5)（TC-AL-03）、[#30](https://github.com/killelder/oat-agents/issues/30)（TC-AL-04）；測試本體與斷言未改，問題尚未修復。本分支的預設套件因此為 216 通過、0 失敗、4 ignored；加上 `-- --ignored` 仍會重現四項失敗（exit=101）。本文其他段落的「216 通過、4 失敗」是標記前的原始執行紀錄，予以保留。
+
 ## 驗收準則與目前結果
 
 | ID | 使用者指定情境 | 本次驗收準則 | AI 自動化實際觀察 |
@@ -26,7 +28,7 @@
   set -o pipefail
   mkdir -p test-results
   cargo test --locked --test agent_lifecycle_regressions \
-    -- --nocapture --test-threads=1 2>&1 |
+    -- --ignored --nocapture --test-threads=1 2>&1 |
     tee test-results/agent-lifecycle-regressions-user.log
 )
 ```

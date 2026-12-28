@@ -75,7 +75,7 @@ python3 tests/tools/agent_lifecycle_coverage.py \
   --output "$coverage_run_root/results" --jobs 2
 ```
 
-輸出目錄必須尚不存在，以免覆寫證據。預設使用新的臨時 build directory；冷編譯及既有 install 測試的 release build 可能需要數分鐘。若要重用快取，--target-dir 僅指定專用 coverage cache，不使用平常的 build 目錄。腳本要求基準 206 項及補測後 220 項確實執行，也會比對新增四項失敗名稱。
+輸出目錄必須尚不存在，以免覆寫證據。預設使用新的臨時 build directory；冷編譯及既有 install 測試的 release build 可能需要數分鐘。若要重用快取，--target-dir 僅指定專用 coverage cache，不使用平常的 build 目錄。腳本要求基準 206 項及補測後 220 項確實執行，也會比對新增四項失敗名稱。四項已知問題測試改標 `#[ignore]` 後，補測後階段以 `--include-ignored` 執行，量測集合不變；已保存的 comparison.json 與驗證 JSON 來自標記前的版本，其中的雜湊對應當時檔案。
 
 第一輪工具開發曾因 copy2 保留時間戳而重用舊 lifecycle binary，少跑三項；該輪被排除並留在本機。最終工具改用 copyfile 更新檔案，並加入上述案例總數檢查，最終數字均來自重跑後正確的 206／220 項集合。
 
