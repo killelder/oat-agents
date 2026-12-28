@@ -1,0 +1,8 @@
+diff --git a/README.md b/README.md
+index f39393a..e4c0064 100644
+--- a/README.md
++++ b/README.md
+@@ -1 +1,3 @@
+ Temporary lifecycle manual-test repository.
++
++這是我尚未提交的修改，清理後應該保留。

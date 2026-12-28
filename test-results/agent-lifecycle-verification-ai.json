@@ -1,0 +1,41 @@
+{
+  "date": "2026-12-06",
+  "operator": "AI",
+  "product_baseline": "cb9bab181657c3132691ec24069dc18c4fc6b869",
+  "workspace_head": "519614f",
+  "build_all_targets": {
+    "command": "cargo build --locked --all-targets",
+    "exit_code": 0
+  },
+  "full_suite": {
+    "command": "cargo test --locked --no-fail-fast",
+    "exit_code": 101,
+    "passed": 209,
+    "failed": 4,
+    "ignored": 0,
+    "log": "agent-lifecycle-full-suite-ai.log",
+    "lifecycle": {
+      "passed": 16,
+      "failed": 0
+    }
+  },
+  "clippy_all_targets": {
+    "command": "cargo clippy --locked --all-targets -- -D warnings",
+    "exit_code": 0
+  },
+  "manual_setup_cli_check": {
+    "log": "agent-lifecycle-cli-smoke-ai.json",
+    "validated_cases": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "student_manual_execution": false
+  },
+  "source_sha256": {
+    "tests/agent_lifecycle_regressions.rs": "22bc72011972c8ce7d8a65be10a97d6871d901dcd4db127985c27a53829d0a0f",
+    "tests/lifecycle.rs": "8085f4e54cc4bed830bfc5692ee6dc5467637e8e069dbf72dc76f4fe9e9b9f2c",
+    "examples/agent_lifecycle_manual.rs": "a8927433dd8a1955dc2a5229e94b8d7e09dea905b6860c09866e0031fee76961"
+  }
+}

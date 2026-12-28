@@ -1,0 +1,23 @@
+{
+  "cleanup": {
+    "dispatches": [
+      {
+        "dispatch_id": "dispatch-771c7b07",
+        "removed": true
+      },
+      {
+        "dispatch_id": "dispatch-5184cda7",
+        "kept_reason": "worktree has uncommitted changes",
+        "removed": false
+      }
+    ],
+    "run_id": "manual"
+  },
+  "closed_at": "2026-12-28T03:54:52.090099796Z",
+  "dropped_from_queue": [],
+  "environments": {
+    "failed": [],
+    "removed": []
+  },
+  "run_id": "manual"
+}

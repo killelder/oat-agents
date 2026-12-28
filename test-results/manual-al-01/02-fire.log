@@ -1,0 +1,16 @@
+{
+  "at": null,
+  "attach": "<LAB_ROOT>/fake-tmux.sh -L oat-lifecycle-manual attach -t oat_unlimited-6654-late",
+  "backend": "claude",
+  "branch": "main",
+  "dispatch_dir": "<LAB_ROOT>/state/runs/manual/dispatches/dispatch-87cf9d53",
+  "dispatch_id": "dispatch-87cf9d53",
+  "exec": {
+    "environment": "host"
+  },
+  "role": "unlimited",
+  "run_id": "manual",
+  "session": "oat_unlimited-6654-late",
+  "worktree": "<LAB_ROOT>/repo"
+}
+role fire exit=0

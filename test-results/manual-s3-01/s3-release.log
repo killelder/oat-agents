@@ -1,0 +1,13 @@
+{
+  "dispatch_id": "dispatch-5184cda7",
+  "queue": {
+    "failed": [],
+    "started": []
+  },
+  "released": true,
+  "run_id": "manual",
+  "worktree": {
+    "kept_reason": "worktree has uncommitted changes",
+    "removed": false
+  }
+}

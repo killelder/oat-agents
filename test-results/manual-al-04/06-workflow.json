@@ -1,0 +1,67 @@
+{
+  "entries": [
+    {
+      "details": {
+        "base_branch": "main",
+        "goal": "manual lifecycle checks",
+        "repo": "<LAB_ROOT>/repo"
+      },
+      "event": "run_created",
+      "run_id": "manual",
+      "timestamp": "2026-12-27T16:37:12.448329236Z"
+    },
+    {
+      "details": {
+        "plugins": [
+          {
+            "name": "fixture-plugin",
+            "source": "path",
+            "version": "sha256:2e3e5c48ddbd9750eb9c266fd25266f03c3e474b9ff49bc409273db798b3512e"
+          }
+        ]
+      },
+      "event": "plugins_resolved",
+      "run_id": "manual",
+      "timestamp": "2026-12-27T16:37:12.448588601Z"
+    },
+    {
+      "details": {
+        "profile": null,
+        "roles_wanting_environment": [],
+        "source": "none configured",
+        "warning": null
+      },
+      "event": "exec_profile_none",
+      "run_id": "manual",
+      "timestamp": "2026-12-27T16:37:12.448805365Z"
+    },
+    {
+      "agent": "oat-meta",
+      "details": {
+        "backend": "claude",
+        "worktree": "<LAB_ROOT>/repo.oat-manual-meta"
+      },
+      "dispatch_id": "dispatch-273bb27f",
+      "event": "agent_enter",
+      "run_id": "manual",
+      "timestamp": "2026-12-27T16:37:12.459035009Z"
+    },
+    {
+      "agent": "unlimited",
+      "details": {
+        "backend": "claude",
+        "worktree": "<LAB_ROOT>/repo"
+      },
+      "dispatch_id": "dispatch-b89074aa",
+      "event": "agent_enter",
+      "run_id": "manual",
+      "timestamp": "2026-12-27T16:39:18.887730498Z"
+    },
+    {
+      "event": "inbox_timeout",
+      "run_id": "manual",
+      "timestamp": "2026-12-27T16:44:30.352295366Z"
+    }
+  ],
+  "run_id": "manual"
+}

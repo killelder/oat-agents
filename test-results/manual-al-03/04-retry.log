@@ -1,0 +1,5 @@
+{
+  "code": "internal_error",
+  "message": "git [\"worktree\", \"add\", \"-b\", \"oat/manual/retryable\", \"<LAB_ROOT>/repo.oat-manual-retryable\", \"a94f3bba3cea5054acea06563ef722461378315e\"] failed: Preparing worktree (new branch 'oat/manual/retryable')\nfatal: a branch named 'oat/manual/retryable' already exists\n"
+}
+retry exit=1

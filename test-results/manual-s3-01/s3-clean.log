@@ -1,0 +1,18 @@
+{
+  "runs": [
+    {
+      "dispatches": [
+        {
+          "dispatch_id": "dispatch-771c7b07",
+          "removed": true
+        },
+        {
+          "dispatch_id": "dispatch-5184cda7",
+          "kept_reason": "worktree has uncommitted changes",
+          "removed": false
+        }
+      ],
+      "run_id": "manual"
+    }
+  ]
+}

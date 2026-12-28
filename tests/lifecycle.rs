@@ -543,3 +543,235 @@ fn a_malformed_link_changes_nothing() {
     let show = run_json(parse(&["checklist", "show"]), &env, &catalog);
     assert_eq!(show["checklist"]["items"], serde_json::json!(["glaze pots"]));
 }
+
+
+// TC-R2-01: a failed result remains visible in state, delivery, and the workflow log.
+#[test]
+fn a_failed_dispatch_preserves_its_report_and_notifies_the_meta_agent() {
+    let repo = TempRepo::new();
+    let world = TestWorld::new();
+    common::install_pottery_plugin(&world, &repo.path());
+    let env = world.env();
+    let catalog = fixture_catalog();
+
+    let meta = run_json(parse(&[
+        "meta", "fire", "--prompt", "plan", "--repo", &repo.path().to_string_lossy(),
+        "--name", "failed-result", "--agent", "claude",
+    ]), &env, &catalog);
+    let run_id = meta["run_id"].as_str().unwrap();
+    let meta_env = world.env().with_var("OAT_RUN_ID", run_id);
+    let member = run_json(parse(&[
+        "role", "fire", "worker", "--name", "w1", "--prompt", "do work",
+    ]), &meta_env, &catalog);
+    let dispatch_id = member["dispatch_id"].as_str().unwrap();
+    let member_env = world.env()
+        .with_var("OAT_RUN_ID", run_id)
+        .with_var("OAT_DISPATCH_ID", dispatch_id);
+
+    let before = run_json(parse(&["dispatch", "show"]), &member_env, &catalog);
+    assert!(before["dispatch"]["settled"].is_null());
+    assert!(before["dispatch"]["report"].is_null());
+
+    let report = "無法完成測試：必要的輸入檔案不存在。";
+    let result = run_json(parse(&[
+        "dispatch", "done", "--outcome", "failed", "--report", report,
+    ]), &member_env, &catalog);
+    assert_eq!(result["settled"], "failed");
+
+    // Read the saved record through the CLI rather than relying only on `done`'s reply.
+    let after = run_json(parse(&["dispatch", "show"]), &member_env, &catalog);
+    assert_eq!(after["dispatch"]["settled"], "Failed");
+    assert_eq!(after["dispatch"]["report"], report);
+
+    let delivery = run_json(parse(&[
+        "run", "wait", "--ack", "--timeout-ms", "1000",
+    ]), &meta_env, &catalog);
+    assert_eq!(delivery["timed_out"], false);
+    let messages = delivery["messages"].as_array().unwrap();
+    assert_eq!(messages.len(), 1);
+    assert_eq!(messages[0]["kind"], "member_done");
+    assert_eq!(messages[0]["dispatch_id"], dispatch_id);
+    assert_eq!(messages[0]["message"], report);
+
+    let log = run_json(parse(&[
+        "log", "show", "--run", run_id, "--format", "json",
+    ]), &meta_env, &catalog);
+    let exits: Vec<_> = log["entries"].as_array().unwrap().iter()
+        .filter(|entry| entry["event"] == "agent_exit" && entry["dispatch_id"] == dispatch_id)
+        .collect();
+    assert_eq!(exits.len(), 1);
+    assert_eq!(exits[0]["details"]["outcome"], "failed");
+}
+
+
+// TC-R2-02: the user's invalid `success` input must leave the Dispatch retryable.
+#[test]
+fn an_invalid_outcome_changes_nothing_and_allows_a_valid_retry() {
+    use oat_agents::event_log::EventLog;
+    use oat_agents::store::{Settlement, Store};
+
+    let repo = TempRepo::new();
+    let world = TestWorld::new();
+    common::install_pottery_plugin(&world, &repo.path());
+    let env = world.env();
+    let catalog = fixture_catalog();
+
+    let meta = run_json(parse(&[
+        "meta", "fire", "--prompt", "plan", "--repo", &repo.path().to_string_lossy(),
+        "--name", "invalid-result", "--agent", "claude",
+    ]), &env, &catalog);
+    let run_id = meta["run_id"].as_str().unwrap();
+    let meta_env = world.env().with_var("OAT_RUN_ID", run_id);
+    let member = run_json(parse(&[
+        "role", "fire", "worker", "--name", "w1", "--prompt", "do work",
+    ]), &meta_env, &catalog);
+    let dispatch_id = member["dispatch_id"].as_str().unwrap();
+    let member_env = world.env()
+        .with_var("OAT_RUN_ID", run_id)
+        .with_var("OAT_DISPATCH_ID", dispatch_id);
+    let store = Store::open(&member_env).unwrap();
+    let log = EventLog::open(&member_env);
+    let inbox = store.root().join(run_id).join("inbox");
+
+    let initial = store.load_dispatch(run_id, dispatch_id).unwrap();
+    assert!(!initial.is_settled());
+    assert!(initial.report.is_none());
+    assert_eq!(std::fs::read_dir(&inbox).unwrap().count(), 0);
+    let before_run = serde_json::to_value(store.load_run(run_id).unwrap()).unwrap();
+    let before_dispatches = serde_json::to_value(store.list_dispatches(run_id)).unwrap();
+    let before_log = serde_json::to_value(log.read_run(run_id).unwrap()).unwrap();
+    let before_tmux = world.tmux_calls();
+
+    let invalid = parse(&[
+        "dispatch", "done", "--outcome", "success", "--report", "must not be saved",
+    ]);
+    let failure = to_failure(&execute(invalid, &member_env, &catalog).unwrap_err());
+    assert_eq!(failure.code, codes::INVALID_CLI_ARGUMENTS);
+    assert!(failure.message.contains("success"));
+    assert!(failure.message.contains("succeeded"));
+    assert!(failure.message.contains("failed"));
+
+    // Inspect without consuming an inbox delivery or changing the workflow log.
+    assert_eq!(serde_json::to_value(store.load_run(run_id).unwrap()).unwrap(), before_run);
+    assert_eq!(serde_json::to_value(store.list_dispatches(run_id)).unwrap(), before_dispatches);
+    assert_eq!(serde_json::to_value(log.read_run(run_id).unwrap()).unwrap(), before_log);
+    assert_eq!(std::fs::read_dir(&inbox).unwrap().count(), 0);
+    assert_eq!(world.tmux_calls(), before_tmux);
+    let rejected = store.load_dispatch(run_id, dispatch_id).unwrap();
+    assert!(!rejected.is_settled());
+    assert!(rejected.report.is_none());
+
+    // Retry the same Dispatch with a legal value and a different report.
+    let report = "Retried with the documented succeeded outcome.";
+    let result = run_json(parse(&[
+        "dispatch", "done", "--outcome", "succeeded", "--report", report,
+    ]), &member_env, &catalog);
+    assert_eq!(result["settled"], "succeeded");
+    let saved = store.load_dispatch(run_id, dispatch_id).unwrap();
+    assert_eq!(saved.settled, Some(Settlement::Succeeded));
+    assert_eq!(saved.report.as_deref(), Some(report));
+
+    let delivery = run_json(parse(&[
+        "run", "wait", "--ack", "--timeout-ms", "1000",
+    ]), &meta_env, &catalog);
+    assert_eq!(delivery["timed_out"], false);
+    let messages = delivery["messages"].as_array().unwrap();
+    assert_eq!(messages.len(), 1);
+    assert_eq!(messages[0]["kind"], "member_done");
+    assert_eq!(messages[0]["dispatch_id"], dispatch_id);
+    assert_eq!(messages[0]["message"], report);
+
+    let exits: Vec<_> = log.read_run(run_id).unwrap().into_iter()
+        .filter(|entry| entry.event == "agent_exit" && entry.dispatch_id.as_deref() == Some(dispatch_id))
+        .collect();
+    assert_eq!(exits.len(), 1);
+    assert_eq!(exits[0].details.as_ref().unwrap()["outcome"], "succeeded");
+}
+
+
+// TC-R2-03: settlement is final, even when the second outcome is a legal value.
+#[test]
+fn a_second_settlement_cannot_overwrite_the_first_result_or_duplicate_notifications() {
+    use oat_agents::event_log::EventLog;
+    use oat_agents::store::{Settlement, Store};
+
+    let repo = TempRepo::new();
+    let world = TestWorld::new();
+    common::install_pottery_plugin(&world, &repo.path());
+    let env = world.env();
+    let catalog = fixture_catalog();
+
+    let meta = run_json(parse(&[
+        "meta", "fire", "--prompt", "plan", "--repo", &repo.path().to_string_lossy(),
+        "--name", "settle-once", "--agent", "claude",
+    ]), &env, &catalog);
+    let run_id = meta["run_id"].as_str().unwrap();
+    let meta_env = world.env().with_var("OAT_RUN_ID", run_id);
+    let member = run_json(parse(&[
+        "role", "fire", "worker", "--name", "w1", "--prompt", "do work",
+    ]), &meta_env, &catalog);
+    let dispatch_id = member["dispatch_id"].as_str().unwrap();
+    let member_env = world.env()
+        .with_var("OAT_RUN_ID", run_id)
+        .with_var("OAT_DISPATCH_ID", dispatch_id);
+    let store = Store::open(&member_env).unwrap();
+    let log = EventLog::open(&member_env);
+    assert!(!store.load_dispatch(run_id, dispatch_id).unwrap().is_settled());
+
+    let report = "第一次工作已完成";
+    let first = run_json(parse(&[
+        "dispatch", "done", "--outcome", "succeeded", "--report", report,
+    ]), &member_env, &catalog);
+    assert_eq!(first["settled"], "succeeded");
+    let saved = store.load_dispatch(run_id, dispatch_id).unwrap();
+    assert_eq!(saved.settled, Some(Settlement::Succeeded));
+    assert_eq!(saved.report.as_deref(), Some(report));
+
+    let inbox = store.root().join(run_id).join("inbox");
+    let inbox_contents = || {
+        std::fs::read_dir(&inbox).unwrap().map(|entry| {
+            let entry = entry.unwrap();
+            (entry.file_name(), std::fs::read(entry.path()).unwrap())
+        }).collect::<BTreeMap<_, _>>()
+    };
+    let before_inbox = inbox_contents();
+    assert_eq!(before_inbox.len(), 1);
+    let before_run = serde_json::to_value(store.load_run(run_id).unwrap()).unwrap();
+    let before_dispatches = serde_json::to_value(store.list_dispatches(run_id)).unwrap();
+    let before_log = serde_json::to_value(log.read_run(run_id).unwrap()).unwrap();
+    let before_tmux = world.tmux_calls();
+
+    let second = parse(&[
+        "dispatch", "done", "--outcome", "failed", "--report", "第二次回報",
+    ]);
+    let failure = to_failure(&execute(second, &member_env, &catalog).unwrap_err());
+    assert_eq!(failure.code, codes::ALREADY_SETTLED);
+    assert!(failure.message.contains(dispatch_id));
+    assert!(failure.message.contains("already settled"));
+
+    assert_eq!(serde_json::to_value(store.load_run(run_id).unwrap()).unwrap(), before_run);
+    assert_eq!(serde_json::to_value(store.list_dispatches(run_id)).unwrap(), before_dispatches);
+    assert_eq!(serde_json::to_value(log.read_run(run_id).unwrap()).unwrap(), before_log);
+    assert_eq!(inbox_contents(), before_inbox);
+    assert_eq!(world.tmux_calls(), before_tmux);
+    let unchanged = store.load_dispatch(run_id, dispatch_id).unwrap();
+    assert_eq!(unchanged.settled, Some(Settlement::Succeeded));
+    assert_eq!(unchanged.report.as_deref(), Some(report));
+
+    // Only the first settlement should be delivered to the meta-agent.
+    let delivery = run_json(parse(&[
+        "run", "wait", "--ack", "--timeout-ms", "1000",
+    ]), &meta_env, &catalog);
+    assert_eq!(delivery["timed_out"], false);
+    let messages = delivery["messages"].as_array().unwrap();
+    assert_eq!(messages.len(), 1);
+    assert_eq!(messages[0]["kind"], "member_done");
+    assert_eq!(messages[0]["dispatch_id"], dispatch_id);
+    assert_eq!(messages[0]["message"], report);
+
+    let exits: Vec<_> = log.read_run(run_id).unwrap().into_iter()
+        .filter(|entry| entry.event == "agent_exit" && entry.dispatch_id.as_deref() == Some(dispatch_id))
+        .collect();
+    assert_eq!(exits.len(), 1);
+    assert_eq!(exits[0].details.as_ref().unwrap()["outcome"], "succeeded");
+}

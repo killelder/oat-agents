@@ -1,0 +1,15 @@
+{
+  "at": null,
+  "attach": "<LAB_ROOT>/fake-tmux.sh -L oat-lifecycle-manual attach -t oat_fresh-d910-keeper",
+  "backend": "claude",
+  "branch": "oat/manual/keeper",
+  "dispatch_dir": "<LAB_ROOT>/state/runs/manual/dispatches/dispatch-5184cda7",
+  "dispatch_id": "dispatch-5184cda7",
+  "exec": {
+    "environment": "host"
+  },
+  "role": "fresh",
+  "run_id": "manual",
+  "session": "oat_fresh-d910-keeper",
+  "worktree": "<LAB_ROOT>/repo.oat-manual-keeper"
+}

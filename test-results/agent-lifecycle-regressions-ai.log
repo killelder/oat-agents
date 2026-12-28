@@ -1,0 +1,39 @@
+[AI-run evidence; sanitized copy: absolute project and Cargo target paths replaced. Raw log retained locally.]
+   Compiling oat-agents v0.1.0 (<PROJECT_ROOT>)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.25s
+     Running tests/agent_lifecycle_regressions.rs (<CARGO_TARGET_DIR>/debug/build/oat-agents/2166545eb6c53aa8/out/agent_lifecycle_regressions-2166545eb6c53aa8)
+
+running 4 tests
+test a_closed_run_rejects_a_limited_role_without_leaving_a_stuck_queue ... TC-AL-02 observed: {"active":0,"queued":true,"request_ok":true,"run_open":false,"waiting_after_fire":1,"waiting_after_wait":1}
+
+thread 'a_closed_run_rejects_a_limited_role_without_leaving_a_stuck_queue' (214236) panicked at tests/agent_lifecycle_regressions.rs:148:5:
+closed Run must reject instead of accepting an unlaunchable queue entry; observed: {"active":0,"queued":true,"request_ok":true,"run_open":false,"waiting_after_fire":1,"waiting_after_wait":1}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+test a_closed_run_rejects_an_unlimited_role_without_launching ... TC-AL-01 observed: {"new_dispatches":1,"new_session_calls":1,"request_ok":true,"run_open":false,"waiting":0}
+
+thread 'a_closed_run_rejects_an_unlimited_role_without_launching' (214273) panicked at tests/agent_lifecycle_regressions.rs:120:5:
+closed Run must reject before launch or enqueue; observed: {"new_dispatches":1,"new_session_calls":1,"request_ok":true,"run_open":false,"waiting":0}
+FAILED
+test a_completion_report_can_be_retried_after_an_inbox_write_failure ... TC-AL-04 observed: {"completion_messages":0,"initial_error_code":"internal_error","retry_error_code":"already_settled","retry_ok":false,"settled_after_error":true,"settlement_events":0}
+
+thread 'a_completion_report_can_be_retried_after_an_inbox_write_failure' (214317) panicked at tests/agent_lifecycle_regressions.rs:242:5:
+repairing the inbox must allow a consistent, single report delivery; observed: {"completion_messages":0,"initial_error_code":"internal_error","retry_error_code":"already_settled","retry_ok":false,"settled_after_error":true,"settlement_events":0}
+FAILED
+test a_failed_tmux_launch_removes_its_fresh_worktree_and_branch_and_allows_retry ... TC-AL-03 observed: {"branch_remains":true,"initial_error_code":"internal_error","new_dispatch_records_after_failure":0,"registered_worktree_remains":true,"same_name_retry_ok":false,"worktree_remains":true}
+
+thread 'a_failed_tmux_launch_removes_its_fresh_worktree_and_branch_and_allows_retry' (214343) panicked at tests/agent_lifecycle_regressions.rs:198:5:
+failed launch must leave no fresh worktree/branch and permit retry; observed: {"branch_remains":true,"initial_error_code":"internal_error","new_dispatch_records_after_failure":0,"registered_worktree_remains":true,"same_name_retry_ok":false,"worktree_remains":true}
+FAILED
+
+failures:
+
+failures:
+    a_closed_run_rejects_a_limited_role_without_leaving_a_stuck_queue
+    a_closed_run_rejects_an_unlimited_role_without_launching
+    a_completion_report_can_be_retried_after_an_inbox_write_failure
+    a_failed_tmux_launch_removes_its_fresh_worktree_and_branch_and_allows_retry
+
+test result: FAILED. 0 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.77s
+
+error: test failed, to rerun pass `--test agent_lifecycle_regressions`

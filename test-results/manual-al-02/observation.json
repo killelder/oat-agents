@@ -1,0 +1,40 @@
+{
+  "case_id": "TC-AL-02",
+  "date": "2026-12-28",
+  "timezone": "Asia/Taipei",
+  "operator": "user",
+  "evidence_checked_by": "AI",
+  "analysis_by": "user impact hypothesis; AI evidence qualification recorded separately",
+  "environment": "real CLI with recording tmux stub; no real model launched",
+  "run_id": "manual",
+  "closed_at": "2026-12-27T16:07:49.090981235Z",
+  "dispatch_id": "dispatch-99ef6927",
+  "role": "limited",
+  "active": 0,
+  "max_concurrent": 1,
+  "role_fire_exit": 0,
+  "queued": true,
+  "queued_at": "2026-12-27T16:08:31.892345689Z",
+  "wait_observed_at": "2026-12-27T16:08:48.591649152Z",
+  "wait_timeout_ms": 0,
+  "queued_after_wait": [
+    {
+      "dispatch_id": "dispatch-99ef6927",
+      "name": "late",
+      "role": "limited"
+    }
+  ],
+  "started_from_queue_after_wait": [],
+  "timed_out": true,
+  "saved_queue_entries": 1,
+  "dispatch_record_exists": false,
+  "expected": "reject a request for a closed Run and keep the queue empty",
+  "actual": "accepted and queued despite free capacity; same entry remained after one run wait",
+  "assessment": "FAIL against the acceptance criterion (AI interpretation)",
+  "interpretation_limit": "zero timeout is an immediate inspection; timed_out alone does not establish a long-duration hang",
+  "sanitization": "absolute temporary lab and project paths replaced; original logs remain in the lab",
+  "user_analysis_received": true,
+  "user_analysis_original": "可能工作繼續跑，浪費資源",
+  "ai_evidence_qualification": "目前觀察到 queued=true、active=0、未啟動且沒有 Dispatch record；可確認的是關閉後仍接受請求，工作留在佇列。工作持續執行及消耗運算資源的推測尚未驗證。",
+  "user_hypothesis_verified": false
+}

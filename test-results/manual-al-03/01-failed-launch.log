@@ -1,0 +1,5 @@
+{
+  "code": "internal_error",
+  "message": "tmux new-session failed: injected_new_session_failure\n"
+}
+failed launch exit=1
