@@ -1,0 +1,119 @@
+{
+  "scope": "Agent Lifecycle & Dispatch only",
+  "baseline": "cb9bab181657c3132691ec24069dc18c4fc6b869",
+  "review_method": "compare original tests and assertions with the fourteen added tests; no scenario percentage claimed",
+  "added_tests": [
+    {
+      "case_id": "TC-R2-01",
+      "behavior": "失敗結算：狀態、報告、通知與事件一致",
+      "before": "原有完整流程只回報預設 succeeded，未直接檢查 failed 結算。",
+      "file": "tests/lifecycle.rs",
+      "test_name": "a_failed_dispatch_preserves_its_report_and_notifies_the_meta_agent",
+      "result": "PASS"
+    },
+    {
+      "case_id": "TC-R2-02",
+      "behavior": "非法 success 拒絕、資料不變，改 succeeded 可重試",
+      "before": "原有啟動參數拒絕測試不能代替結算輸入拒絕與同一 Dispatch 重試。",
+      "file": "tests/lifecycle.rs",
+      "test_name": "an_invalid_outcome_changes_nothing_and_allows_a_valid_retry",
+      "result": "PASS"
+    },
+    {
+      "case_id": "TC-R2-03",
+      "behavior": "已結算後拒絕覆寫及重複通知",
+      "before": "原有完整流程只結算一次，未比較重複結算前後資料。",
+      "file": "tests/lifecycle.rs",
+      "test_name": "a_second_settlement_cannot_overwrite_the_first_result_or_duplicate_notifications",
+      "result": "PASS"
+    },
+    {
+      "case_id": "TC-AL-01",
+      "behavior": "closed Run 拒絕不限流角色派送",
+      "before": "原有 finish 流程未在關閉後再次派送。",
+      "file": "tests/agent_lifecycle_regressions.rs",
+      "test_name": "a_closed_run_rejects_an_unlimited_role_without_launching",
+      "result": "FAIL"
+    },
+    {
+      "case_id": "TC-AL-02",
+      "behavior": "closed Run 拒絕有限流角色且不留等待項目",
+      "before": "原有 concurrency 檢查 finish 丟棄原有 queue，未檢查關閉後新請求；本例先驗證 active=0。",
+      "file": "tests/agent_lifecycle_regressions.rs",
+      "test_name": "a_closed_run_rejects_a_limited_role_without_leaving_a_stuck_queue",
+      "result": "FAIL"
+    },
+    {
+      "case_id": "TC-AL-03",
+      "behavior": "tmux 啟動失敗後回滾 fresh worktree／branch 並可同名重試",
+      "before": "正常 fresh launch 與無效參數拒絕未模擬 new-session 中途失敗。",
+      "file": "tests/agent_lifecycle_regressions.rs",
+      "test_name": "a_failed_tmux_launch_removes_its_fresh_worktree_and_branch_and_allows_retry",
+      "result": "FAIL"
+    },
+    {
+      "case_id": "TC-AL-04",
+      "behavior": "inbox 寫入失敗修復後可重送完成通知",
+      "before": "正常結算通知與拒絕重複結算，均未模擬跨檔案部分寫入。",
+      "file": "tests/agent_lifecycle_regressions.rs",
+      "test_name": "a_completion_report_can_be_retried_after_an_inbox_write_failure",
+      "result": "FAIL"
+    },
+    {
+      "case_id": "TC-S3-01",
+      "behavior": "release 保留 unstaged 修改，結果仍可取得",
+      "before": "原完整流程使用 --force，未比較保留檔案、索引與指定 session 結束請求。",
+      "file": "tests/agent_lifecycle_cleanup.rs",
+      "test_name": "release_preserves_unstaged_changes_without_force",
+      "result": "PASS"
+    },
+    {
+      "case_id": "TC-S3-02",
+      "behavior": "release 保留 staged 修改與 Git 索引",
+      "before": "原完整流程未製作 staged 成果，也未檢查索引內容。",
+      "file": "tests/agent_lifecycle_cleanup.rs",
+      "test_name": "release_preserves_staged_changes_and_the_index_without_force",
+      "result": "PASS"
+    },
+    {
+      "case_id": "TC-S3-03",
+      "behavior": "release 保留單一 untracked 檔案的原始位元組",
+      "before": "fingerprint 的 untracked 檢查是指紋測試，並非清理契約驗證。",
+      "file": "tests/agent_lifecycle_cleanup.rs",
+      "test_name": "release_preserves_an_untracked_file_without_force",
+      "result": "PASS"
+    },
+    {
+      "case_id": "TC-S3-04",
+      "behavior": "finish 與 clean 均保留 staged／unstaged／untracked 混合成果",
+      "before": "原完整流程呼叫 finish，但未比較三種成果內容。",
+      "file": "tests/agent_lifecycle_cleanup.rs",
+      "test_name": "finish_and_clean_preserve_staged_unstaged_and_untracked_work",
+      "result": "PASS"
+    },
+    {
+      "case_id": "TC-S3-05",
+      "behavior": "1 個修改恢復為 0 後可移除，main 不變",
+      "before": "原流程涉及清理，但未直接檢查無 --force 的 1→0 邊界、branch 移除與 main 內容不變。",
+      "file": "tests/agent_lifecycle_cleanup.rs",
+      "test_name": "clean_removes_a_clean_worktree_and_merged_branch_after_an_earlier_keep",
+      "result": "PASS"
+    },
+    {
+      "case_id": "TC-S3-06",
+      "behavior": "移除 worktree 後未合併提交仍可由 branch 取得，重複 clean 安全",
+      "before": "原流程沒有建立及讀回 main 尚未包含的提交。",
+      "file": "tests/agent_lifecycle_cleanup.rs",
+      "test_name": "clean_keeps_unmerged_commits_reachable_after_worktree_removal_and_retry",
+      "result": "PASS"
+    },
+    {
+      "case_id": "TC-S3-07",
+      "behavior": "open Run 拒絕 clean，成果與生命週期紀錄不變",
+      "before": "原流程在 finish 後結束，未檢查 open Run 執行 clean 的錯誤與無副作用。",
+      "file": "tests/agent_lifecycle_cleanup.rs",
+      "test_name": "clean_rejects_an_open_run_without_changing_work_or_lifecycle_records",
+      "result": "PASS"
+    }
+  ]
+}

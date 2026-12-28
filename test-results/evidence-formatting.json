@@ -1,5 +1,5 @@
 {
-  "transformation": "remove only redundant blank lines at EOF in shared log copies; no result lines or leading status spaces changed",
+  "transformation": "remove only redundant blank lines at EOF in shared log/text copies; no result lines or leading status spaces changed",
   "originals": "retained in local temporary evidence backup and original manual labs where applicable",
   "files": [
     {
@@ -31,6 +31,21 @@
       "file": "test-results/r2-03-repeat-settlement.log",
       "original_sha256": "811ecc74e85973c488b9046772849b207afdbe4e201a99dc074ceb18c21b9b79",
       "public_sha256": "255ad9125029975b6e5311256b3b5b348aa79126740292a29815986a971b7c25"
+    },
+    {
+      "file": "test-results/agent-lifecycle-coverage/before-source-coverage.txt",
+      "original_sha256": "68de2f19e0f7b39f80f82752d6a9b4a4ee98f8becfaf38098142c4e380ab74e1",
+      "public_sha256": "b2fcba72330e561d71ed8665e316e6b608cea8af145d94667a6a4c4ba26277b8"
+    },
+    {
+      "file": "test-results/agent-lifecycle-coverage/after-source-coverage.txt",
+      "original_sha256": "0fd1bbc787a10b93d857115d0f995490fabb1b6807d62bc258410906fb52d870",
+      "public_sha256": "5fe183e55000510be508420100bf247e0b94f921b8972648f9814d7be7fc549d"
+    },
+    {
+      "file": "test-results/agent-lifecycle-coverage/before-tests.log",
+      "original_sha256": "b041ce0661a714f210a2ac756a012729b82feed1cf1d120d15a2978aa297bf7d",
+      "public_sha256": "9c47b0e9d62a521b30a17ab5e278ee55c49a036598fc6eb9cd804e5d685887c8"
     }
   ]
 }
