@@ -39,6 +39,16 @@ impl FakeTmux {
         .unwrap();
         use std::os::unix::fs::PermissionsExt;
         std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
+        // A test running in parallel may fork while the script is open for writing; until that
+        // child execs, Linux refuses to run the script ("Text file busy"). Once it has run, it
+        // is never opened for writing again, so wait for one successful run.
+        while std::process::Command::new(&script)
+            .output()
+            .is_err_and(|e| e.kind() == std::io::ErrorKind::ExecutableFileBusy)
+        {
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
+        let _ = std::fs::remove_file(dir.path().join("calls.log"));
         Self { dir }
     }
 
